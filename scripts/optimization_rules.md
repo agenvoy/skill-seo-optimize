@@ -40,6 +40,29 @@
 - **內容優先於關鍵字**：關鍵字只放進確實以它為主題的頁面。該頁內文沒有涵蓋的詞（即使熱度高、是 config 的主要關鍵字）不得寫進該頁 title；要用就先讓內容真的涵蓋，否則改放到涵蓋它的頁面或不用
 - 驗證：title 中每個主題詞（品牌名除外）都要能在該頁的 h1 或可見正文找到相同或同義的寫法；找不到的列為缺口，不能靠改 title 硬湊
 
+### 問句 title
+
+搜尋者用問句找答案、第一頁也以問句為主的頁面，title 改成簡短問句，讓結果看起來就是對方要的答案。
+
+| 條件 | 判準 |
+|---|---|
+| 適用 | 頁面主軸是回答一個定義或原理問題（`X 是什麼`、`what is X`、`how does X work`、`為什麼 X`），且至少一項成立：該頁 GSC 查詢含問句詞（是什麼／什麼是／如何／為什麼／what／how／why），或以 WebSearch 查該問句時第一頁過半 title 是問句 |
+| 不適用 | 首頁與品牌導覽頁（搜尋者要的是官網，不是答案）、API／CLI 參考、設定表、清單比較型查詢（第一頁慣例是 `Best X`、`X vs Y`）、版本頁 |
+| 長度 | 品牌尾綴之前，ZH ≤ 12 字、EN ≤ 6 個字；整條仍受 60 寬度上限；只放一個問句 |
+| 用詞 | 問句裡的主題詞取 Step 3.2 量過熱度的寫法；問號可省略，同站統一 |
+| 內容 | h1 用同一問句，第一段直接回答；第一段答不出來的問句不能放進 title |
+| 呼叫方 | title 由產生器組成時（例：wiki-generate 以 NAV 標籤組 title），標「交由呼叫方」，附建議的標籤與 h1 |
+
+| 例 | 判定 |
+|---|---|
+| `介紹｜Acme 文件` → `Acme 是什麼｜Acme 文件` | 適用：介紹頁回答「它是什麼」，第一段即答案 |
+| `What Is an AI Agent? \| Acme Docs` | 適用：第一頁幾乎都是 `What Is an AI Agent?` |
+| `REST API \| Acme Docs` 改成 `How Do I Call the Acme API?` | 不適用：參考頁，搜尋者查端點不查問題 |
+| `Acme｜本地 AI Agent` 改成 `Acme 是什麼？` | 不適用：品牌首頁 |
+| `你知道 Acme 能幫你省下多少時間嗎？` | 禁止：誘餌問句，第一段答不出來，也超過長度 |
+
+**依據與觀察：** CTR 研究結論不一致（Top4 約 500 萬筆：含問句的 title CTR 高約 14.1%；Backlinko 約 400 萬筆：16.3% vs 15.5%，不顯著），兩者皆為相關性。問句 title 的作用是對齊第一頁慣例，不保證提高點擊；套用後依 SKILL.md 觀察期（≥ 28 天）以 GSC 比較該頁改版前後 CTR 與問句查詢曝光，有改善才推廣到同類頁面。
+
 ---
 
 ## R2 — Meta description
@@ -126,7 +149,7 @@
 - `SoftwareApplication` 的 rich result 須有 `offers.price`（免費填 `0`）與真實的 `aggregateRating` 或 `review`（A2）；沒有真實評分／評論者仍可標註，理由寫「實體理解」，不得補評分求資格
 - 既有標註正確 → 不動
 
-**Organization 判準**：只為**實際存在**的組織產生 `Organization` 節點——公司登記名稱、有官網或 GitHub org 可對應者。地區、職能、口號等定位文字（例：「City · Software Engineering」）不是組織，放可見署名或 tagline，不得成為 `Organization` 並把作者掛為 `founder`。多語站各語言頁用該語言的正式名稱（例：中文頁用中文登記名、英文頁用英文登記名），另一語言放 `alternateName`，`@id` 共用。作者網站已宣告 Organization 時沿用其 `@id`。（歷史事故：曾有文件站把定位文字宣告為組織，作者網站上沒有對應節點。）
+**Organization 判準**：只為**實際存在**的組織產生 `Organization` 節點——公司登記名稱、有官網或 GitHub org 可對應者。地區、職能、口號等定位文字（例：「City · Software Engineering」）不是組織，放可見署名或 tagline，不得成為 `Organization` 並把作者掛為 `founder`。多語站各語言頁用該語言的正式名稱（例：中文頁用中文登記名、英文頁用英文登記名），另一語言放 `alternateName`，`@id` 共用（顯示位置的主輔順序見 R10「多語名稱」）。作者網站已宣告 Organization 時沿用其 `@id`。（歷史事故：曾有文件站把定位文字宣告為組織，作者網站上沒有對應節點。）
 
 **日期（A10）**：`Article` / `BlogPosting` / `TechArticle` 須帶 `datePublished`，內容曾更新者帶 `dateModified`（`jsonld_date_modified == false` 即觸發），值取自 git 修改時間或**內容雜湊有變動時**的建置日期，並在頁面上可見顯示同一日期。有建置流程者由建置階段寫入：保存每頁內容雜湊與 `published`／`modified`，雜湊改變才更新 `modified`；雜湊涵蓋頁面原文與該頁 title／description／keywords／canonical／hreflang／JSON-LD（不含日期本身），只改 meta 或 JSON-LD 也算內容變動、須更新 `modified`（使用者 2026-10-21 指定：本 skill 改過的頁面，日期一律跟著更新）；sitemap `lastmod` 取同一值。**不得**直接用檔案 mtime 或每次建置的日期——重新產生檔案就會變動，等同內容未變卻更新日期。**禁止**內容未變動時更新日期。
 
@@ -144,6 +167,8 @@
 | 有 robots.txt 但無 `Sitemap:` 指令且 sitemap 存在 | 補指令 | Low |
 | 使用者明確表示要退出 AI 訓練 | 逐一列出訓練型 bot（見 A5 表），**不得**用 `*` | — |
 | robots.txt 封鎖使用者觸發型 fetcher（`Google-Agent`、`ChatGPT-User`、`Perplexity-User`） | 告知該規則無效（這些 fetcher 忽略 robots.txt，見 A5）；實際需要阻擋者改在 CDN / WAF 層處理 | Low |
+| 站台在 CDN／WAF 開 blanket bot protection（對所有自動化請求套 challenge／CAPTCHA 的規則），且未豁免 verified bots | 列入「需人工後續」：開啟「允許 verified bots」或改為只針對特定 bot 的規則；需暫時降速時短期回 429／503，不長期使用（A5，Search Central Blog 2026-11-11）。repo 看不出 CDN／WAF 設定時列為詢問項，不以偽造 `Googlebot` UA 的請求判斷（verified bot 以 IP 辨識，偽造 UA 必被 challenge） | High |
+| 使用者要讓 Google 代管 agent 操作網站，但 CDN／WAF 有資料中心 ASN 封鎖、「AI agent」類別封鎖、互動式 CAPTCHA／JS challenge 或 per-IP rate limit 會攔到 `Google-Agent` | 列入「需人工後續」：以 `User-Agent` 含 `Google-Agent`＋IP 在 `user-triggered-agents.json`（有簽章時再驗 Web Bot Auth）辨識，已驗證者跳過 challenge；允許規則優先於上述封鎖、涵蓋站內搜尋／表單／XHR／`api.*` 等操作路徑、rate limit 豁免已驗證 IP 段、proxy 保留原始 IP 與簽章 header（A5，allow-google-agent 2026-11-17）。是否允許 agent 操作由使用者決定，未表態時列為詢問項，不預設放行 | Medium |
 | 使用者想退出 AI Overviews 而封鎖 `Google-Extended` | 告知 `Google-Extended` 不影響 AI Overviews / AI Mode；可退出的途徑是 Search Console「Search generative AI」property 層級開關（使用者手動設定，列入「需人工後續」）或 `nosnippet` 系列（同時移除一般摘要），說明兩者代價（A5） | — |
 | 新產生的 robots.txt 規則路徑含非 ASCII 字元 | 以 percent-encoded 形式書寫（`/foo/%E3%83%84`）；Google 兩者等價，編碼後第三方工具較易處理（A5，robots-txt-spec 2026-10-23） | — |
 
@@ -251,6 +276,21 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 
 **為何**：實體一致是 Tier 2 研究中少數反覆被證實有效的做法（A8）；名稱漂移會讓引擎無法把散落的提及歸戶到同一實體。
 
+**多語名稱**：人名、組織名、產品名有兩種語言寫法時，每個語言版本以**該頁語言的名稱為主、另一語言為輔**，兩個語言版本的順序相反：
+
+| 位置 | 英文頁 | 中文頁 |
+|---|---|---|
+| 顯示用（`<title>` 名稱段、`og:title`／`twitter:title`、H1、WebPage `name`、`meta author`、頭像 `alt`、404 頁） | `Jane Doe (王小明)` | `王小明 (Jane Doe)` |
+| JSON-LD Person／Organization `name` | 只寫該頁語言名稱（`Jane Doe`） | 只寫該頁語言名稱（`王小明`） |
+| JSON-LD `alternateName` | 放另一語言名稱與其他寫法（`王小明`、帳號名） | 放另一語言名稱與其他寫法（`Jane Doe`、帳號名） |
+
+- 輔助名稱寫在半形括號內、前面空一格；不用 `王小明 Jane Doe` 這類無分隔並列
+- 只有單一語言寫法的名稱（品牌只有英文名）各語言頁都用同一寫法，不硬翻譯
+- 同一頁所有顯示位置用同一種順序；README（`README.md`／`README.zh.md`）由產生器管理時列入「交由呼叫方」
+- `alternateName` 必須保留另一語言名稱：兩個語言的寫法靠它歸為同一實體，拿掉後跨語言查詢會被視為兩個人或兩家公司
+
+**為何**：使用者 2026-11-12 指定。各語言頁的讀者與查詢以該語言名稱為主，主名稱放前面才符合該語言的搜尋與閱讀習慣；另一語言放輔助位置，讓跨語言查詢仍能確認是同一實體。
+
 **邊界**：
 - 大小寫與連字號差異（`my-scheduler` vs `My Scheduler`）若分屬「套件識別碼」與「展示名稱」兩種用途，屬合理差異，不強制統一；真正要抓的是三種以上互不對應的寫法
 - 站外品牌提及（YouTube、Reddit、第三方評測）與 AI 可見度高度相關（A8），但無法由修改檔案達成，只列入「需人工後續」
@@ -303,6 +343,7 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 - 第一次執行時詢問使用者政策：是否允許 AI 訓練（`train-ai`／`ai-train`）、AI 即時輸入（`ai-input`／`ai-use`）、搜尋（`search`），寫入 config（`ai_usage`）；之後依 config 套用，不再詢問
 - 依 A12 當下可實作的機制同時輸出，並存不衝突：
   - IETF aipref：robots.txt `Content-Usage: train-ai=y|n, ai-use=y|n, search=y|n`；HTTP header `Content-Usage`（靜態站用 `_headers` 的 `/*` 規則）
+  - 共用訓練偏好 policy token：robots.txt 獨立 group `User-Agent: __usage_ai-training`，`train-ai=n` 寫 `Disallow: /`、`train-ai=y` 寫 `Allow: /`；不併入 `User-agent: *` group（`*` 不匹配此 token）
   - Cloudflare Content Signals：robots.txt `Content-signal: search=yes|no, ai-input=yes|no, ai-train=yes|no`
   - TDMRep：僅在使用者要表達 EU DSM 第 4 條保留時輸出 `/.well-known/tdmrep.json`
 - 有建置流程者由建置產生，不手寫靜態檔
@@ -310,8 +351,11 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 **邊界**：
 - 政策值是內容授權決策，**不得**由 agent 代填預設值
 - aipref 仍為 draft（A12），語法以 A-5 最新抓取為準；狀態變動時依 research_protocol A-5 判讀規則修正
-- 不得宣稱這些宣告會提升排名或 AI 引用；它們只表達使用偏好，主要廠商官方頁截至 A12 驗證日皆未宣告支援
-- 只追蹤不實作 A12 中「可實作＝否」或「網站端無需動作」的項目（Web Bot Auth、MCP Server Card、WebMCP、個人 draft）
+- 不得宣稱這些宣告會提升排名或 AI 引用；它們只表達使用偏好。`__usage_ai-training` 已有 Google、Bing、OpenAI、Anthropic 宣告支援但尚未生效（A12）；其餘機制主要廠商截至 A12 驗證日皆未宣告支援
+- 詢問 `train-ai` 時一併說明：Google 將 `__usage_ai-training` 的 disallow 視同 disallow `Google-Extended`，同時退出 Gemini Apps grounding（A5）；退出訓練但保留 Gemini Apps grounding 無法以此 token 或 `Google-Extended` 達成
+- robots.txt 已有明列訓練型 bot 的 group（`Google-Extended`、`ClaudeBot` 等）且規則與 `train-ai` 值矛盾時，列出矛盾並請使用者決定改哪一邊：Google 與 Anthropic 皆以明列的 bot 規則優先於 `__usage_ai-training`，矛盾時共用 token 對該 bot 無效（A5，Anthropic 8896518 2026-11-04；Search Central Blog 2026-10-30）
+- Bing 頁面層 `ai-training`／`ai-grounding`（meta `Bingbot`、`X-Robots-Tag: Bingbot:`）只在使用者明確要對 Bing 做頁面層控制時輸出；`ai-grounding:disallow*` 會降低 Copilot 等 AI 體驗曝光，值須使用者決定（A12）
+- 只追蹤不實作 A12 中「可實作＝否」或「網站端無需動作」的項目（Web Bot Auth、MCP Server Card、WebMCP、未獲廠商宣告支援的個人 draft）
 
 ---
 

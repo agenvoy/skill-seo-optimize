@@ -145,7 +145,7 @@
 
 ```
 {DOC}/
-├── author.json                           # author_name／author_url／same_as，R10 Person 必含清單，跨網域共用
+├── author.json                           # author_name（英文頁）／author_name_zh（中文頁）／author_url／same_as，R10 Person 必含清單，跨網域共用
 ├── research/{yyyy-MM-dd}.md              # Phase A，跨網域共用
 └── {網域}/                               # 每個網域一個資料夾，子網域各自獨立
     ├── config.json                       # 含 last_analyzed／last_optimized

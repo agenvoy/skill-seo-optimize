@@ -2,10 +2,12 @@
 
 完整規範以 `SKILL.md` 與 `scripts/` 為準（＝最新規範）；本檔只用於快速定位先前執行本 skill 套用到專案的 SEO 變更（meta、JSON-LD、robots.txt、sitemap、`_headers`、llms.txt、建置腳本等）與最新規範的差異，命中即直接修改。
 
-最新改動：2026-10-30
+最新改動：2026-11-19
 
 ## 破壞性變更
 
+- 多語頁的人名／組織名／產品名在 title、og／twitter title、H1、WebPage name、meta author、頭像 alt、404 頁兩種語言寫法順序相同或無分隔並列（例：兩頁都是 `王小明 Jane Doe`）→ 各語言頁改為該頁語言為主、另一語言放括號（英文頁 `Jane Doe (王小明)`、中文頁 `王小明 (Jane Doe)`）；JSON-LD `name` 只寫該頁語言名稱，另一語言保留在 `alternateName`（R10）
+- robots.txt 已依 config `ai_usage` 輸出 `Content-Usage:`／`Content-signal:`，但沒有 `User-Agent: __usage_ai-training` group → 依 `train-ai` 補獨立 group（`n` → `Disallow: /`、`y` → `Allow: /`），不併入 `User-agent: *`（R13；Google／Bing／OpenAI／Anthropic 2026-10-30 宣告支援）
 - 作者 `same_as` 改讀 `{skill_dir}/.doc/author.json`；不存在時詢問一次寫入
 - 本 skill 依專案特定契約寫入產生器的設定檔（如文件站的 SEO 設定 JSON）→ 不再寫入；改列「交由呼叫方」，由產生器 skill 依規劃套用
 - title 尾綴為 ` - {name}`、`{owner}/{repo}` 或品牌前置（`owner/repo: …`）→ 改為 `{主題} | {品牌}`／`{主題}｜{品牌}`，不帶帳號前綴

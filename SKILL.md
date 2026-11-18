@@ -25,6 +25,8 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 
 所有產出（研究、config、plan、applied）集中在 `{skill_dir}/.doc/`，依網域分資料夾，不寫入專案目錄；結構與 `{網域}` 解析見 [`scripts/output_format.md`](scripts/output_format.md)「落檔規則」。目標未指定子網域時只分析 apex 網域本身。
 
+**個別資訊集中在網域資料夾：** 只屬於單一網域或專案的資訊，包括關鍵字、競品、`one_liner`、使用者或呼叫方的站台決策（`decisions`）、與其他專案的關聯，全部記在 `{skill_dir}/.doc/{網域}/`；作者資訊記在 `{skill_dir}/.doc/author.json`。`SKILL.md` 與 `scripts/`（規則、anchors、研究協定、輸出格式、CHANGELOG）只寫適用所有網域的通用原則，範例用 `Acme`、`Jane Doe` 這類佔位名稱，不寫實際專案或人名；使用者對某個網域下的指定寫進該網域資料夾，不改規則檔。**為何：** 個別設定寫進通用規則，其他網域執行時會被套上不屬於它的決策；集中在一個資料夾，跨網域 review 與重跑時都能完整找回。
+
 ```bash
 /seo-optimize                      # 完整流程：研究 → 分析 → 詢問 → 規劃 → 確認 → 套用
 /seo-optimize --plan               # 只出規劃
@@ -373,6 +375,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 - [ ] 本次設計的關鍵字每個都能指到 digest「競品研究」的詞彙彙整列（≥ 2 來源且專案具備該能力），無冷僻詞，config 已寫入 `keyword_research`
 - [ ] B-4 競品用詞與 B-5 熱度已落 digest；放進 title／description／H1 的詞組已經 Step 3.2 重量並經使用者篩選，config 已寫入 `keyword_volume`
 - [ ] 本次改過的每個 title／description，主題詞與陳述都能在該頁 h1 或可見正文找到對應；沒有為了熱度放入該頁沒講的詞（R1、R2）
+- [ ] 定義／原理型頁面已依 R1「問句 title」判斷：適用者改為簡短問句（h1 同句、第一段即答案），不適用的頁型（首頁、參考頁、清單比較、版本頁）未改成問句
 - [ ] title、meta description、H1、首頁開頭不含競品名；每個競品在每個語言版本內文皆有點名，且符合「與競品建立關聯」邊界（可查證、無替代品框定、無競品衍生詞、未擅自新增比較頁或 FAQ 頁）
 - [ ] knowledge_anchors.md 與本次研究一致（不一致者已更新）
 - [ ] 每項套用的變更都能指到 `optimization_rules.md` 的規則編號
