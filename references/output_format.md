@@ -29,7 +29,39 @@
 | 正式網域 | {domain；未確認則寫「未確認」} |
 | 研究依據 | `{網域}/research/{yyyy-MM-dd}.md`（Phase B／C）＋ `research/{yyyy-MM-dd}.md`（Phase A） |
 | 上次分析 | `plan/{yyyy-MM-dd_HH-mm}.md`／`applied/{yyyy-MM-dd_HH-mm}.md`；無則寫「首次分析」 |
-| 距上次優化 | `last_optimized` 與距今天數；< 28 天加註「觀察期不足」；無則寫「未曾套用」 |
+| 距上次優化 | `last_optimized` 與距今天數；< 28 天加註「觀察期不足」；比較區間有 core update 干擾時加註；無則寫「未曾套用」 |
+| Search Console | `{property}`、{起}–{訖}（PT）、`dataState`、search type；未偵測到工具或未取得時寫原因 |
+
+## Search Console 盤點
+
+全站總計：{clicks} 點擊／{impressions} 曝光／CTR {ctr}／平均排名 {position}（不帶 dimension 的查詢）
+
+| 類別 | URL | 點擊 | 曝光 | CTR | 平均排名 | 理由 |
+|---|---|---|---|---|---|---|
+| 保護 | {url} | | | | | {依據} |
+| 優先改善 | {url} | | | | | {對應 R1 意圖落差／R17 與主要查詢} |
+
+未取得的值寫「未取得」，不補 0。未偵測到 GSC 工具或未取得時，整段寫一行原因。
+
+## 自然搜尋轉換
+
+| 落地頁 | sessions | keyEvents | engagementRate | 備註 |
+|---|---|---|---|---|
+
+GA4 未取得或未設定轉換時，整段寫一行原因。
+
+## 索引狀態與 CWV
+
+| URL | verdict／coverage | Google canonical | 最後爬取 | LCP | INP | CLS |
+|---|---|---|---|---|---|---|
+
+寫明 URL Inspection 抽樣範圍與 CWV 資料層級（URL／origin）；未取得的值寫「未取得」。
+
+## 站內連結
+
+| 指標 | 數量 | 代表例 |
+|---|---|---|
+| 失效連結／孤立頁／過深頁／指向導向／泛用錨文字 | | |
 
 ## 與上次分析的差異
 

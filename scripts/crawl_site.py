@@ -18,6 +18,15 @@ import analyze_seo as A
 UA = "Mozilla/5.0 (compatible; seo-optimize-crawl/1.0)"
 LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
 MAX_BODY = 3_000_000
+A_RE = re.compile(r"<a\s+([^>]*)>(.*?)</a>", re.DOTALL | re.IGNORECASE)
+IMG_ALT_RE = re.compile(r"""<img[^>]*\salt=["']([^"']*)["']""", re.IGNORECASE)
+SKIP_SCHEMES = ("mailto:", "tel:", "javascript:", "data:", "#")
+DEEP_DEPTH = 4
+GENERIC_ANCHORS_PATH = Path(__file__).resolve().parent.parent / "references" / "jsons" / "generic_anchors.json"
+try:
+    GENERIC_ANCHORS = {a.lower() for a in json.loads(GENERIC_ANCHORS_PATH.read_text(encoding="utf-8"))}
+except (OSError, json.JSONDecodeError) as e:
+    raise SystemExit(f"[Internal] {GENERIC_ANCHORS_PATH.name}: {e}")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -32,16 +41,16 @@ def fetch(url, follow=True):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
         r = (urllib.request.urlopen if follow else NO_FOLLOW.open)(req, timeout=20)
-        return {"status": r.status, "url": r.geturl(), "ctype": r.headers.get("Content-Type", ""), "location": "", "body": r.read(MAX_BODY).decode("utf-8", "replace")}
+        return {"status": r.status, "url": r.geturl(), "ctype": r.headers.get("Content-Type", ""), "link": ", ".join(r.headers.get_all("Link") or []), "location": "", "body": r.read(MAX_BODY).decode("utf-8", "replace")}
     except urllib.error.HTTPError as e:
-        return {"status": e.code, "url": url, "ctype": e.headers.get("Content-Type", ""), "location": e.headers.get("Location", ""), "body": ""}
+        return {"status": e.code, "url": url, "ctype": e.headers.get("Content-Type", ""), "link": ", ".join(e.headers.get_all("Link") or []), "location": e.headers.get("Location", ""), "body": ""}
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-        return {"status": 0, "url": url, "ctype": "", "location": "", "body": "", "error": f"[Unavailable] {url}: {e}"}
+        return {"status": 0, "url": url, "ctype": "", "link": "", "location": "", "body": "", "error": f"[Unavailable] {url}: {e}"}
 
 
 def hop(url):
     first = fetch(url, follow=False)
-    out = {"url": url, "status": first["status"], "location": urllib.parse.urljoin(url, first["location"]) if first["location"] else ""}
+    out = {"url": url, "status": first["status"], "ctype": first["ctype"], "location": urllib.parse.urljoin(url, first["location"]) if first["location"] else ""}
     if first["status"] in (301, 302, 303, 307, 308):
         final = fetch(url)
         out["final"] = final["url"]
@@ -79,12 +88,30 @@ def sitemap_urls(origin, robots_body):
     return list(dict.fromkeys(urls)), sources, dict(foreign)
 
 
+def anchors(base, body):
+    host = urllib.parse.urlparse(base).hostname
+    out = []
+    for attrs, inner in A_RE.findall(body):
+        href = A._attrs(attrs).get("href", "").strip()
+        if not href or href.lower().startswith(SKIP_SCHEMES):
+            continue
+        target = urllib.parse.urldefrag(urllib.parse.urljoin(base, href))[0]
+        if urllib.parse.urlparse(target).hostname != host:
+            continue
+        text = " ".join(A._strip_tags(inner).split())
+        if not text and (m := IMG_ALT_RE.search(inner)):
+            text = m.group(1).strip()
+        out.append({"href": target, "text": text})
+    return out
+
+
 def page(url):
     h = hop(url)
     if h["status"] != 200:
         return h
     r = fetch(url)
     info = asdict(A.parse_html_text(r["body"], url))
+    info["_links"] = anchors(r["url"], r["body"])
     links = [A._attrs(f) for f in A.LINK_RE.findall(r["body"])]
     info.update(h)
     info["x_default"] = any(l.get("hreflang", "").lower() == "x-default" for l in links)
@@ -109,6 +136,23 @@ def probes(origin, urls):
         return dict(zip(targets, ex.map(hop, targets.values())))
 
 
+def agent_discovery(origin):
+    paths = {
+        "api_catalog": "/.well-known/api-catalog",
+        "auth_md": "/auth.md",
+        "oauth_protected_resource": "/.well-known/oauth-protected-resource",
+        "oauth_authorization_server": "/.well-known/oauth-authorization-server",
+        "openapi_json": "/openapi.json",
+    }
+    with cf.ThreadPoolExecutor(8) as ex:
+        res = dict(zip(paths, ex.map(lambda p: fetch(origin + p, follow=False), paths.values())))
+    home = fetch(f"{origin}/")
+    out = {"home_link_header": home["link"]}
+    for k, r in res.items():
+        out[k] = {"status": r["status"], "ctype": r["ctype"], "link": r["link"], "head": r["body"][:300]}
+    return out
+
+
 def composition(urls):
     groups = collections.Counter()
     for u in urls:
@@ -120,8 +164,65 @@ def composition(urls):
     return [{"prefix": k, "count": v, "share": round(v / total, 3)} for k, v in groups.most_common(10)]
 
 
+def link_graph(origin, pages, sitemap):
+    crawled = {p["url"]: p for p in pages}
+    edges = {u: p.pop("_links", []) for u, p in crawled.items()}
+    targets = sorted({l["href"] for ls in edges.values() for l in ls} - crawled.keys())
+    with cf.ThreadPoolExecutor(16) as ex:
+        extra = dict(zip(targets, ex.map(hop, targets)))
+    status = {u: {"status": p["status"], "final": p.get("final", ""), "ctype": p.get("ctype", "")} for u, p in crawled.items()}
+    status.update({u: {"status": h["status"], "final": h.get("final", ""), "ctype": h.get("ctype", "")} for u, h in extra.items()})
+
+    broken, redirected, generic = [], [], []
+    inlinks = collections.Counter()
+    adj = collections.defaultdict(set)
+    for src, links in edges.items():
+        for l in links:
+            st = status.get(l["href"], {})
+            dst = st.get("final") or l["href"]
+            if st.get("status") in (301, 302, 303, 307, 308):
+                redirected.append({"from": src, "href": l["href"], "status": st["status"], "final": dst, "text": l["text"]})
+            elif not st.get("status") or st["status"] >= 400:
+                broken.append({"from": src, "href": l["href"], "status": st.get("status", 0), "text": l["text"]})
+                continue
+            if dst != src and (st.get("status") != 200 or "html" in st.get("ctype", "")):
+                adj[src].add(dst)
+            if l["text"].lower() in GENERIC_ANCHORS or not l["text"]:
+                generic.append({"from": src, "href": l["href"], "text": l["text"]})
+    for src, dsts in adj.items():
+        for d in dsts:
+            inlinks[d] += 1
+
+    root = f"{origin}/"
+    depth, queue = {root: 0}, collections.deque([root])
+    while queue:
+        u = queue.popleft()
+        for d in adj.get(u, ()):
+            if d not in depth:
+                depth[d] = depth[u] + 1
+                queue.append(d)
+
+    for u, p in crawled.items():
+        p["inlinks"] = inlinks.get(u, 0)
+        p["outlinks"] = len(adj.get(u, ()))
+        p["depth"] = depth.get(u)
+    ok = [u for u, p in crawled.items() if p["status"] == 200]
+    linked = set(depth) | {d for ds in adj.values() for d in ds}
+    return {
+        "depth_distribution": dict(sorted(collections.Counter(str(depth.get(u, "unreachable")) for u in ok).items())),
+        "orphans": sorted(u for u in ok if u != root and u not in linked),
+        "unreachable_from_root": sorted(u for u in ok if u not in depth),
+        "deep_pages": sorted((u for u in ok if (depth.get(u) or 0) >= DEEP_DEPTH), key=lambda u: -depth[u]),
+        "linked_not_in_sitemap": sorted(u for u in linked if u in extra and extra[u]["status"] == 200 and "html" in extra[u]["ctype"] and u not in sitemap),
+        "broken_links": broken,
+        "redirected_links": redirected,
+        "generic_anchors": generic,
+        "top_inlinks": [{"url": u, "inlinks": n} for u, n in inlinks.most_common(10)],
+    }
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Crawl one live host: sitemap URLs, redirects, head tags, 404/redirect probes and legacy URLs")
+    ap = argparse.ArgumentParser(description="Crawl one live host: sitemap URLs, redirects, head tags, 404/redirect probes, legacy URLs and the internal link graph")
     ap.add_argument("origin", help="https://host of the site; other hosts in its sitemaps are counted, not crawled")
     ap.add_argument("--legacy", help="file with one old URL or path per line, e.g. derived from git history")
     ap.add_argument("--limit", type=int, default=2000, help="max sitemap URLs to crawl")
@@ -148,6 +249,7 @@ def main():
         with cf.ThreadPoolExecutor(16) as ex:
             legacy = list(ex.map(hop, olds))
 
+    graph = link_graph(origin, pages, set(urls))
     status = collections.Counter(p["status"] for p in pages)
     print(json.dumps({
         "origin": origin,
@@ -160,6 +262,8 @@ def main():
         "composition": composition(urls),
         "probes": probes(origin, urls),
         "legacy": legacy,
+        "links": graph,
+        "agent_discovery": agent_discovery(origin),
         "pages": pages,
     }, ensure_ascii=False, indent=2))
 

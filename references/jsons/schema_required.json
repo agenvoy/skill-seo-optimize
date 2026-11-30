@@ -1,0 +1,41 @@
+{
+  "verified": "2026-11-29",
+  "required": {
+    "BreadcrumbList": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/breadcrumb",
+      "props": ["itemListElement", "itemListElement.position", "itemListElement.name"]
+    },
+    "SoftwareApplication": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/software-app",
+      "props": ["name", "offers.price", ["aggregateRating", "review"]]
+    },
+    "MobileApplication": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/software-app",
+      "props": ["name", "offers.price", ["aggregateRating", "review"]]
+    },
+    "WebApplication": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/software-app",
+      "props": ["name", "offers.price", ["aggregateRating", "review"]]
+    },
+    "LocalBusiness": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/local-business",
+      "props": ["name", "address"]
+    },
+    "ProfilePage": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/profile-page",
+      "props": ["mainEntity", ["mainEntity.name", "mainEntity.alternateName"]]
+    },
+    "VideoObject": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/video",
+      "props": ["name", "thumbnailUrl", "uploadDate"]
+    },
+    "Product": {
+      "source": "https://developers.google.com/search/docs/appearance/structured-data/product-snippet",
+      "props": ["name", ["review", "aggregateRating", "offers"]]
+    }
+  },
+  "no_rich_result": {
+    "FAQPage": "https://developers.google.com/search/updates",
+    "HowTo": "https://developers.google.com/search/docs/appearance/structured-data/search-gallery"
+  }
+}

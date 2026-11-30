@@ -2,10 +2,13 @@
 
 完整規範以 `SKILL.md` 與 `scripts/` 為準（＝最新規範）；本檔只用於快速定位先前執行本 skill 套用到專案的 SEO 變更（meta、JSON-LD、robots.txt、sitemap、`_headers`、llms.txt、建置腳本等）與最新規範的差異，命中即直接修改。
 
-最新改動：2026-11-19
+最新改動：2026-11-30
 
 ## 破壞性變更
 
+- 內容雜湊納入 title／description／keywords／canonical／hreflang／JSON-LD，只改 meta 就更新 `dateModified`／可見日期／`lastmod` → 雜湊只算可見正文，meta 與 JSON-LD 變動不更新日期（R6 日期；Google gen-ai-attribution-factuality 2026-11-24）；由產生器管理的建置腳本列「交由呼叫方」
+- 依舊規則新增的 `FAQPage`／`HowTo` 不需移除；之後不再新增（R6）
+- 專案站 title（含首頁）含作者名，或尾綴為 `{品牌} Docs`／`{品牌} 文件` → 改為 `{頁面主題} | {專案名}`／`{頁面主題}｜{專案名}`，作者只留在署名列、`meta author`、JSON-LD `author`（R1）
 - 多語頁的人名／組織名／產品名在 title、og／twitter title、H1、WebPage name、meta author、頭像 alt、404 頁兩種語言寫法順序相同或無分隔並列（例：兩頁都是 `王小明 Jane Doe`）→ 各語言頁改為該頁語言為主、另一語言放括號（英文頁 `Jane Doe (王小明)`、中文頁 `王小明 (Jane Doe)`）；JSON-LD `name` 只寫該頁語言名稱，另一語言保留在 `alternateName`（R10）
 - robots.txt 已依 config `ai_usage` 輸出 `Content-Usage:`／`Content-signal:`，但沒有 `User-Agent: __usage_ai-training` group → 依 `train-ai` 補獨立 group（`n` → `Disallow: /`、`y` → `Allow: /`），不併入 `User-agent: *`（R13；Google／Bing／OpenAI／Anthropic 2026-10-30 宣告支援）
 - 作者 `same_as` 改讀 `{skill_dir}/.doc/author.json`；不存在時詢問一次寫入
@@ -17,7 +20,6 @@
 - config `keyword_volume` 無 `terms` → Step 3.2 重量主要關鍵字並寫入 `terms`，供熱度下滑判斷
 - 產出寫在 `{PROJECT_PATH}/.doc/seo-optimize/`（config.json、`research-{date}.md`、plan、applied）→ 搬到 `{skill_dir}/.doc/{網域}/`：`config.json`、`research/{date}.md`、`plan/{ts}.md`、`applied/{ts}.md`；專案內的 `.doc/seo-optimize/` 刪除（規則見 output_format.md「落檔規則」）
 
-- 內容雜湊只算頁面原文、改 title／description／keywords／JSON-LD 不更新 `dateModified`／`lastmod` → 雜湊納入該頁 meta 與不含日期的 JSON-LD
 - 有 web surface 但未產生 llms.txt（舊判準僅 agent-facing 文件）、或因頁數 ≤ 5／單一 surface 未建 sitemap、robots.txt → 依 R7 全部補上
 - 既有頁面內文未點名競品，或競品少於 3 個、未依熱度選出 → 依 Phase B-4 重定競品（至少 3 個），在每個語言版本內文加入關聯／差異／特點段落
 - 次要關鍵字含冷僻詞（avg、recent12w、recent4w 皆 < 1）→ 移除或換成較高熱度寫法並詢問，連帶重評 `one_liner` 與 topics

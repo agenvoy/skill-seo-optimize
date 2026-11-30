@@ -12,7 +12,7 @@
 
 | 情境 | 生效規則組 |
 |---|---|
-| `web_surfaces` 非空 | R1–R6（頁面層）＋ R7（爬蟲指令）＋ R10（實體一致性）＋ R11（初始 HTML）＋ R12（索引提交）＋ R13（AI 使用偏好宣告）＋ R14（Favicon）＋ R15（網址遷移與導向）＋ R16（索引範圍） |
+| `web_surfaces` 非空 | R1–R6（頁面層）＋ R7（爬蟲指令）＋ R10（實體一致性）＋ R11（初始 HTML）＋ R12（索引提交）＋ R13（AI 使用偏好宣告）＋ R14（Favicon）＋ R15（網址遷移與導向）＋ R16（索引範圍）＋ R17（查詢承接分工，需 GSC 數據）＋ R18（索引狀態，需 GSC）＋ R19（Core Web Vitals 與行動版）＋ R20（站內連結結構）＋ R21（Agent 探索資源） |
 | `code_type` ∈ {library, cli} | R8（套件登錄頁）＋ R10 |
 | `git remote` 為 `github.com` | R9（GitHub repo description／topics／homepage 與 README 簡短描述），不論 `code_type` 與有無 `web_surfaces` |
 | 兩者皆成立（例：Go library 內含文件站） | 全部；且兩邊的專案描述、關鍵字必須一致（R10） |
@@ -24,7 +24,7 @@
 
 **判準**：`title` 為空／顯示寬度 > 60（CJK 與全形字元計 2、其餘計 1，`title_length`）／同一 surface 內重複／未含主要關鍵字／**與頁面內容不符**（title 的主題詞不是該頁 h1 與正文實際在講的事）。
 
-**動作**：改寫為 `{主要關鍵字}｜{區分詞}｜{品牌}` 或 `{主要關鍵字} - {品牌}`。
+**動作**：改寫為 `{頁面主題} | {品牌}`（ZH `{頁面主題}｜{品牌}`），品牌為專案名／站名。
 
 ```html
 <!-- before -->
@@ -35,10 +35,28 @@
 
 **邊界**：
 - 既有 title 已含關鍵字且長度合宜 → 不動。「換個寫法更順」不是理由
-- 品牌名放尾端，以 ` | `（ZH 用 `｜`）分隔；不帶 `{owner}/` 等帳號前綴
+- 品牌名放尾端，以 ` | `（ZH 用 `｜`）分隔；不帶 `{owner}/` 等帳號前綴，不加 `Docs`／`文件` 等後綴
+- 作者名不進 title（首頁也不放），作者歸屬由署名列、`meta author`、JSON-LD `author` 表達；例外：品牌本身就是人名的個人網站或作者頁
 - 關鍵字只出現一次。`Scheduler - Go Scheduler - Cron Scheduler` 屬堆砌，禁止
 - **內容優先於關鍵字**：關鍵字只放進確實以它為主題的頁面。該頁內文沒有涵蓋的詞（即使熱度高、是 config 的主要關鍵字）不得寫進該頁 title；要用就先讓內容真的涵蓋，否則改放到涵蓋它的頁面或不用
 - 驗證：title 中每個主題詞（品牌名除外）都要能在該頁的 h1 或可見正文找到相同或同義的寫法；找不到的列為缺口，不能靠改 title 硬湊
+
+### 意圖落差（需 GSC 數據）
+
+**判準**：SKILL.md「Search Console 盤點」的 page＋query 視圖中，某查詢同時符合：90 天曝光 ≥ 100、平均排名 ≤ 10、CTR 低於全站 CTR 的一半（或 0 點擊）；且該查詢的意圖（資訊、比較、價格、購買、導覽）與該頁 title／H1 承諾的不同。以 WebSearch 查該查詢，看第一頁的頁型與 title 慣例判斷意圖，記錄查詢日期與市場。
+
+**動作**：
+
+| 情況 | 處理 |
+|---|---|
+| 該頁內文已能回答該查詢，只是 title／H1／description 沒寫出來 | 依 R1、R2 改寫，主題詞取該頁內文實際涵蓋的寫法 |
+| 該頁內文答不了該查詢 | 列「需使用者決策」：補內容讓本頁承接、指定另一頁承接（R17）、或不處理；不改 title 硬湊 |
+| 改寫會犧牲該頁原本帶點擊的查詢 | 列「需使用者決策」，附兩組查詢的曝光與點擊 |
+
+**邊界**：
+- 平均排名是跨曝光的平均值，排名 ≤ 10 不代表每次都在第一頁；判斷前先看 country、device 拆分，曝光集中在非目標市場的不列
+- 一次只改一頁的 title，避免多頁同時變動時無法判斷是哪一項造成變化
+- 曝光持平而點擊下降，Google 流量下滑文件指出 title 或摘要可能偏弱，屬本規則範圍；曝光與點擊同時下降不屬本規則，先查索引、導向與 core update
 
 ### 問句 title
 
@@ -137,21 +155,35 @@
 | 頁面性質 | 類型 |
 |---|---|
 | 軟體專案首頁 | `SoftwareApplication` 或 `SoftwareSourceCode` |
-| 技術文件 / 教學 | `TechArticle`；有明確步驟者 `HowTo` |
+| 技術文件 / 教學 | `TechArticle` |
 | 部落格文章 | `Article` / `BlogPosting` |
 | 站台整體 | `WebSite`＋`Organization`（放首頁） |
 | 有實體營業地點 | `LocalBusiness` 子類型＋`address`＋`geo`＋`openingHours` |
-| 頁面上**真實存在**的問答區塊 | `FAQPage` |
 
 **邊界（重要）**：
+- 不新增 `FAQPage`、`HowTo`：Google 已不顯示兩者的 rich result（A2），也沒有專供生成式 AI 的 schema（A1、A2），新增沒有搜尋或 AI 收益；既有標註與可見內容一致者保留，不列為移除項
 - 標註內容必須與頁面上**可見內容一致**。頁面沒有 FAQ 區塊就標 `FAQPage`、沒有評分就標 `aggregateRating`，屬結構化資料垃圾，會被處分
 - **不得**以「提升 AI 引用」為理由加 schema——官方已否定該因果（A2）。理由寫「rich results 資格」或「實體理解」
 - `SoftwareApplication` 的 rich result 須有 `offers.price`（免費填 `0`）與真實的 `aggregateRating` 或 `review`（A2）；沒有真實評分／評論者仍可標註，理由寫「實體理解」，不得補評分求資格
 - 既有標註正確 → 不動
 
+**必填屬性**：`analyze_seo.py`／`crawl_site.py` 的 `jsonld_missing` 依 `references/jsons/schema_required.json`（Google 各 rich result 文件的 Required properties）列出缺漏；`jsonld_no_rich_result` 為 Google 已不顯示 rich result 的類型（FAQPage、HowTo）。
+
+| 判準 | 動作 |
+|---|---|
+| `jsonld_missing` 非空，缺的值頁面上可見 | 補上該屬性，值取自頁面可見內容 |
+| 缺的值頁面上沒有（例：`aggregateRating`） | 不補；規劃註明「不具 rich result 資格，保留標註供實體理解」 |
+| `jsonld_no_rich_result` 非空 | 標註與可見內容一致者保留，規劃不得寫「rich result 資格」當理由 |
+| `BreadcrumbList`：頁面有可見麵包屑但未標註 | 依可見麵包屑補 `BreadcrumbList`（`position`、`name`，最後一項可省 `item`）|
+| 文件站／多層目錄站（`depth_distribution` 有 ≥ 2 層）沒有可見麵包屑 | 列為 Medium：範本加可見麵包屑導覽（`<nav aria-label="breadcrumb">`）並同步輸出 `BreadcrumbList`；有建置流程者改範本 |
+
+- Phase A 查到 Google 某類型的必填屬性變動或停止顯示 → 就地更新 `schema_required.json`（含 `verified` 日期）
+- 子類型（`Restaurant` 等 LocalBusiness 子類型）不在清單時依父類型人工比對，不另造規則
+- 麵包屑只反映實際的站台階層；扁平站（全部頁面距首頁 1 層）不加
+
 **Organization 判準**：只為**實際存在**的組織產生 `Organization` 節點——公司登記名稱、有官網或 GitHub org 可對應者。地區、職能、口號等定位文字（例：「City · Software Engineering」）不是組織，放可見署名或 tagline，不得成為 `Organization` 並把作者掛為 `founder`。多語站各語言頁用該語言的正式名稱（例：中文頁用中文登記名、英文頁用英文登記名），另一語言放 `alternateName`，`@id` 共用（顯示位置的主輔順序見 R10「多語名稱」）。作者網站已宣告 Organization 時沿用其 `@id`。（歷史事故：曾有文件站把定位文字宣告為組織，作者網站上沒有對應節點。）
 
-**日期（A10）**：`Article` / `BlogPosting` / `TechArticle` 須帶 `datePublished`，內容曾更新者帶 `dateModified`（`jsonld_date_modified == false` 即觸發），值取自 git 修改時間或**內容雜湊有變動時**的建置日期，並在頁面上可見顯示同一日期。有建置流程者由建置階段寫入：保存每頁內容雜湊與 `published`／`modified`，雜湊改變才更新 `modified`；雜湊涵蓋頁面原文與該頁 title／description／keywords／canonical／hreflang／JSON-LD（不含日期本身），只改 meta 或 JSON-LD 也算內容變動、須更新 `modified`（使用者 2026-10-21 指定：本 skill 改過的頁面，日期一律跟著更新）；sitemap `lastmod` 取同一值。**不得**直接用檔案 mtime 或每次建置的日期——重新產生檔案就會變動，等同內容未變卻更新日期。**禁止**內容未變動時更新日期。
+**日期（A10）**：`Article` / `BlogPosting` / `TechArticle` 須帶 `datePublished`，內容曾更新者帶 `dateModified`（`jsonld_date_modified == false` 即觸發），值取自 git 修改時間或**內容雜湊有變動時**的建置日期，並在頁面上可見顯示同一日期。有建置流程者由建置階段寫入：保存每頁內容雜湊與 `published`／`modified`，雜湊改變才更新 `modified`；雜湊只涵蓋該頁可見正文（頁面原文），不含 title／description／keywords／canonical／hreflang／JSON-LD，只改這些不更新 `modified`（Google *Attribution and factuality in Search generative AI features* 2026-11-24：內容未實質變動不改頁面日期；使用者 2026-11-30 改定，取代 2026-10-21「meta 變動也更新日期」）；sitemap `lastmod` 取同一值。**不得**直接用檔案 mtime 或每次建置的日期——重新產生檔案就會變動，等同內容未變卻更新日期。**禁止**內容未變動時更新日期。
 
 ---
 
@@ -276,6 +308,8 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 
 **為何**：實體一致是 Tier 2 研究中少數反覆被證實有效的做法（A8）；名稱漂移會讓引擎無法把散落的提及歸戶到同一實體。
 
+**出處與作者資訊**：`web_surfaces` 非空，且內容頁沒有可見的作者署名、站台沒有 About 頁或作者頁（可連到 `{skill_dir}/.doc/author.json` 的 `author_url` 也算）→ Medium：範本加可見署名並連到 About／作者頁；About 頁內容（誰維護、背景、聯絡方式）由使用者提供，列「需人工後續」，不得代寫經歷。依據：Google *Attribution and factuality in Search generative AI features*（2026-11-24）把清楚的出處與作者／站台背景（作者頁、About 頁）列為 AI 功能歸屬的建議做法，重要資訊須以文字呈現。
+
 **多語名稱**：人名、組織名、產品名有兩種語言寫法時，每個語言版本以**該頁語言的名稱為主、另一語言為輔**，兩個語言版本的順序相反：
 
 | 位置 | 英文頁 | 中文頁 |
@@ -293,7 +327,7 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 
 **邊界**：
 - 大小寫與連字號差異（`my-scheduler` vs `My Scheduler`）若分屬「套件識別碼」與「展示名稱」兩種用途，屬合理差異，不強制統一；真正要抓的是三種以上互不對應的寫法
-- 站外品牌提及（YouTube、Reddit、第三方評測）與 AI 可見度高度相關（A8），但無法由修改檔案達成，只列入「需人工後續」
+- 站外品牌提及（YouTube、Reddit、第三方評測）與 AI 可見度高度相關（A8），但無法由修改檔案達成，只列入「需人工後續」；只建議真實的曝光管道（發表、投稿、回答社群問題），不建議購買或自行散布提及——Google 明列追求不真實的站外提及沒有幫助（A1）
 
 ---
 
@@ -322,9 +356,11 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 | Bing Webmaster Tools 已驗證 | `site_verification` 含 `bing`，或使用者確認已驗證 |
 | sitemap 已存在且可提交 | `crawler_directives.sitemap_files` / `robots_txt_sitemaps` |
 | 內容更新會主動通知 Bing | `metadata_apis.indexnow` |
+| GSC「Search generative AI」設定為 Include（預設）或 Inherit，未被排除 | 使用者確認（設定只在 Search Console 後台，API 讀不到）；Exclude 時 AI Overviews／AI Mode 不會引用本站（A5） |
 
 **動作**：
 - 未驗證 → 列入「需人工後續」：於 GSC 與 BWT 驗證並提交 sitemap；BWT 可直接匯入 GSC 設定
+- 「Search generative AI」為 Exclude 且使用者沒有退出 AI 功能的意圖 → 列入「需人工後續」：於 Settings > Search generative AI 改回 Include；是否退出由使用者決定，不預設改回
 - 有建置／部署流程且未接 IndexNow → 規劃在部署後送出變更 URL 至 IndexNow（需使用者提供或同意產生 key，key 檔置於站台根目錄）。實作要求：key 檔在部署**前**產生並隨站台上線；每次只送 `lastmod` 與上次送出紀錄不同的 URL，不重送未變更頁面；回應 200／202 才記錄為已送出，其他狀態碼視為失敗並輸出回應內容（讀取上限 8 KiB）
 - 量測指向一手報告：GSC 的 Generative AI performance report、BWT 的 AI Performance（Copilot、Bing AI 摘要與 select partner integrations；官方未點名 ChatGPT），以其 Citation Share／Intents／Topics（2026-06 preview，A9）判讀各 grounding query 的引用佔比；Topics Portfolio（2026-10-13 beta，A9）的 Opportunity Queries 只作規劃方向參考，官方標明非精確數據
 
@@ -364,6 +400,8 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 **判準**：`web_surfaces` 非空，且頁面無 `<link rel="icon">`、`/favicon.ico` 亦不存在；或 favicon 非 1:1、小於 48x48，或僅提供 SVG。
 
 **動作**：以作者／專案既有的 1:1 圖（先 `curl -sIL` 驗證 200 且為 image/*）轉成 PNG（建議 48 的倍數，如 192x192）放站台根目錄，每頁 `<head>` 加 `<link rel="icon" href="/favicon.png">`；有建置流程者由建置模板輸出。
+
+**為何**：AI Overviews／AI Mode 的來源卡片與連結輪播顯示站名與 favicon（Google *Attribution and factuality in Search generative AI features* 2026-11-24），缺 favicon 時引用連結的辨識度較低；一般搜尋結果同樣顯示。
 
 **依據**：knowledge_anchors A2 favicon 支援格式（`developers.google.com/search/docs/appearance/favicon-in-search`，Last updated 2026-08-28：BMP、GIF、ICO、PNG、JPEG、PPM、TIFF，未列 SVG；1:1、至少 8x8，建議大於 48x48；每個 hostname 一個）。使用者 2026-10-03 指定納入規則。
 
@@ -423,6 +461,124 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 
 ---
 
+## R17 — 查詢承接分工（需 GSC 數據）
+
+**判準**：page＋query 視圖中，同一查詢在 90 天內有 2 個以上 URL 各自取得 ≥ 20% 的該查詢曝光；或 R1 意圖落差判定本頁答不了、站內另有頁面更貼近該意圖。
+
+**動作**：列為「需使用者決策」，附每個 URL 在該查詢的曝光、點擊、平均排名，以及 country、device 分布，選項如下：
+
+| 選項 | 做法 |
+|---|---|
+| 指定主要承接頁 | 主要頁的 title／H1／內文對準該意圖（R1、R2），其他頁在正文以描述性錨文字連到主要頁 |
+| 維持分工 | 兩頁意圖確實不同（例：一頁比較、一頁單品評測），各自對準自己的意圖，互相連結 |
+| 不處理 | 曝光量低或使用者不打算承接該意圖，記錄理由 |
+
+**為何**：同一查詢分散在多頁時，Google 每次只會挑一頁顯示，選到意圖不符的那頁就拿不到點擊；但共同出現曝光本身不足以證明互搶，需由使用者依頁面定位決定。
+
+**邊界**：
+- 不因 GSC 短期波動修改 URL、canonical 或加 301；合併頁面屬 R15，須另經使用者逐網址確認
+- 不為承接意圖新增近似頁面（禁止動作「為查詢變體大量產生近似頁面」）
+
+---
+
+## R18 — 索引狀態（需 GSC URL Inspection）
+
+**判準**：SKILL.md「Search Console 盤點」的 URL Inspection 結果中，sitemap 內的頁面任一成立：verdict 非 PASS／coverage state 不是已索引；Google 選定的 canonical 與宣告的 canonical 不同；robots.txt 或 noindex 擋下；最後爬取早於該頁 `lastmod`；爬取裝置與預期不符。
+
+| 狀態 | 動作 | 嚴重度 |
+|---|---|---|
+| 應公開的頁面被 noindex／robots.txt 擋下 | 依 R3／R7.1 處理（需使用者確認） | Critical |
+| Google 選定的 canonical ≠ 宣告的 canonical | 查兩頁內容重複度：重複 → 依 R17／R15 列需使用者決策；不重複 → 修正 canonical、內部連結與 sitemap 統一指向宣告頁 | High |
+| 已檢索、未索引／已發現、未檢索 | 查該頁 R20 入站連結數、`depth`、`word_count`：入站少或過深 → R20 補連結；內容極少 → R16 | Medium |
+| 404／soft 404 | 依 R15 | High |
+| Google 選定的 canonical 在其他網域（轉載夥伴或抄襲站），AI 功能與搜尋結果改連到對方 | 列入「需人工後續」：轉載夥伴請對方對轉載頁加 noindex；未經授權的複製可提出 DMCA 申請；本站頁面確認 canonical 指向自身（Google gen-ai-attribution-factuality 2026-11-24） | High |
+| 最後爬取早於 `lastmod` 超過 30 天 | 確認 sitemap 已提交、`lastmod` 正確；接 IndexNow（R12） | Low |
+
+**邊界**：
+- 每日配額 2,000 次／property：sitemap ≤ 200 頁全查；> 200 頁先查保護頁、優先改善頁、GSC 無曝光的頁面，其餘抽樣 100 頁，報告寫明抽樣範圍
+- 不依 URL Inspection 的單次結果改 URL；索引狀態只用來定位原因，修正仍走對應規則
+- 不在報告承諾「送出後即索引」
+
+---
+
+## R19 — Core Web Vitals 與行動版
+
+**判準**：
+
+| 來源 | 判準 |
+|---|---|
+| PageSpeed Insights API（`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url={url}&strategy=mobile`）的 CrUX 實測資料 | LCP、INP、CLS 任一第 75 百分位超過 A7「良好」門檻 |
+| 同上，無 URL 層級實測資料 | 改看 origin 層級；兩者都沒有時寫「CrUX 無資料」，不以 Lighthouse 實驗室分數判定 CWV |
+| `pages[].viewport` | 為空，或不含 `width=device-width`，或含 `user-scalable=no`／`maximum-scale=1` |
+
+**動作**：
+- 量測範圍：首頁、保護頁、優先改善頁，以及每個頁面範本各一頁；行動版（`strategy=mobile`）為主
+- 超標指標依實測資料指出的瓶頸（LCP 元素、長任務、版面位移元素）列出原始碼錨點與修法；修法限於可在 repo 內完成的項目（圖片尺寸與格式、`fetchpriority`、延後非關鍵 JS、預留圖片與嵌入的寬高）
+- viewport 缺失或禁止縮放 → 範本改為 `<meta name="viewport" content="width=device-width, initial-scale=1">`
+
+**嚴重度**：主要頁面 CrUX 判為「差」或 viewport 缺失為 High；「需要改善」為 Medium。
+
+**邊界**：
+- API 回 429／金鑰錯誤 → 回報原始錯誤，寫「CWV 未取得」，不以其他工具推估
+- CWV 是頁面體驗訊號之一，不得承諾排名變化
+- INP 取樣收緊造成的分數變差（A7）先註明，不誤判為程式回歸
+- CDN、主機、第三方腳本（如 tag manager）造成的瓶頸無法改碼時列「需人工後續」
+
+---
+
+## R20 — 站內連結結構
+
+**判準**（來源：`crawl_site.py` 的 `links`）：
+
+| 欄位 | 判準 | 嚴重度 |
+|---|---|---|
+| `broken_links` | 站內連結指向 4xx／5xx／連不上 | High |
+| `orphans`、`unreachable_from_root` | sitemap 內的頁面沒有任何站內連結，或從首頁點不到 | High |
+| `redirected_links` | 站內連結指向 3xx（含多跳） | Medium |
+| `deep_pages` | 距首頁 ≥ 4 次點擊；其中是保護頁、優先改善頁或 GA4 轉換頁者 | Medium（高價值頁 High） |
+| `linked_not_in_sitemap` | 站內有連結、回 200 的 HTML 頁不在 sitemap | Low（R16 已決定排除者不列） |
+| `generic_anchors` | 錨文字為空或屬 `references/jsons/generic_anchors.json` 的泛用詞 | Low |
+| `top_inlinks` 與 GSC／GA4 對照 | 入站連結集中在法務、版本等低價值頁，保護頁或轉換頁的入站數低於站內中位數 | Medium |
+
+**動作**：
+- 失效連結：改指向正確頁面；目標已移除且無對應頁 → 移除連結
+- 指向導向的連結：改成直接指向最終網址（導向本身依 R15 保留）
+- 孤立頁／過深頁：從語意相關的上層頁或導覽加連結；文件站改 NAV／manifest 來源
+- 泛用錨文字：改為描述目標頁主題的文字，用該頁 h1 或主題詞，不塞關鍵字
+- 入站分布：在相關內容段落加連到保護頁、轉換頁的描述性連結，不在全站導覽塞連結
+
+**邊界**：
+- 導覽、頁尾的全站連結會讓每頁入站數相同，判斷入站分布時以正文連結為主；不為了平均分配權重移除使用者需要的導覽
+- `crawl_site.py` 只從 sitemap 頁與首頁出發；JS 產生的連結抓不到，R11 未通過時先修 R11
+- 孤立頁可能是刻意隱藏的頁面：保留或移除列「需使用者決策」，不自行刪頁或加 noindex
+- 導覽由產生器管理時列「交由呼叫方」
+
+---
+
+## R21 — Agent 探索資源（Link header、API Catalog、auth.md）
+
+**判準**（來源：`crawl_site.py` 的 `agent_discovery`，與 Step 2「是否提供公開 API／使用者帳號」判斷）：
+
+| 項目 | 適用條件 | 判準 | 嚴重度 |
+|---|---|---|---|
+| Link header | `web_surfaces` 非空 | `home_link_header` 沒有指向站上已存在的 agent 資源（llms.txt、Markdown 版、api-catalog） | Low |
+| API Catalog | 站台提供公開 API（有 OpenAPI／API 參考文件／對外 API 路由，或使用者確認） | `api_catalog.status` ≠ 200、`ctype` 不是 `application/linkset+json`，或 HEAD 無 `rel="api-catalog"` Link header | Medium |
+| auth.md | 服務有使用者帳號與 OAuth 保護的 API，且 `oauth_protected_resource`／`oauth_authorization_server` 回 200 | `auth_md.status` ≠ 200 | Low |
+
+**動作**：
+- **Link header**：首頁（文件站可擴及每頁）回應加 `Link`，只列線上回 200 的資源：`</llms.txt>; rel="describedby"; type="text/plain"`、該頁 Markdown 版 `<...md>; rel="alternate"; type="text/markdown"`、有 API Catalog 時 `</.well-known/api-catalog>; rel="api-catalog"`、有 OpenAPI 時 `rel="service-desc"`、有 API 文件時 `rel="service-doc"`。依部署方式寫進 `_headers`、worker 或伺服器設定；有建置流程者由建置產生，與 R7.3 的 `<link>` 同一來源
+- **API Catalog**：產生 `/.well-known/api-catalog`（RFC 9727）：`{"linkset":[{"anchor":"https://{host}/.well-known/api-catalog","item":[{"href":"{API 端點}"}]}]}`，每個 API 盡量附 `service-desc`（OpenAPI URL）、`service-doc`（文件頁）；回應 `Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"`，GET 與 HEAD 都帶 `Link: </.well-known/api-catalog>; rel="api-catalog"`。部署後 `curl -sI` 確認 header
+- **auth.md**：列「需使用者決策」：附 WorkOS 範本（`github.com/workos/auth.md` 的 `AUTH.md`）與所需後端端點清單；端點已存在時才依實際流程撰寫 `/auth.md`，未實作的端點不寫進檔案
+
+**邊界**：
+- 不適用時（靜態文件站、作品集、沒有 API 或帳號）列入「不執行項目」並寫原因；**不得**為拿分發布空的 api-catalog、指向不存在端點的 auth.md 或 OAuth metadata
+- Link header 只指向已存在且回 200 的資源；`rel` 值只用 IANA 註冊的 relation（`describedby`、`alternate`、`api-catalog`、`service-desc`、`service-doc`），不自造 rel
+- 不得宣稱這些機制提升排名或 AI 引用；它們是給 agent 的探索入口，主要搜尋引擎未宣告使用（A12）
+- auth.md 為廠商協定且仍在變動（A12），內容以 Phase A-5 S8 最新抓取為準
+- 第三方掃描分數（如 Cloudflare Agent Readiness）不作為成效依據，也不為了分數加入不適用的項目（A1）
+
+---
+
 ## 禁止動作（違反即刪除該建議，不保留）
 
 | 反模式 | 為何禁止 |
@@ -438,8 +594,10 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 | 大量頁面套用同一份樣板 description / OG | 重複內容訊號，且對使用者無資訊價值 |
 | 未經確認即改動 `noindex`、robots.txt 封鎖規則、遠端 repo metadata | 這些是有意的營運決策，誤改後果外顯 |
 | 內容未實質變動卻更新 `dateModified` / 可見日期 | 操弄新鮮度訊號；Google 要求日期反映實際更新（A10），spam policies 已涵蓋 AI 回答（A1） |
+| 購買、交換或自行散布站外提及（論壇灌文、假評測、付費置入未揭露） | Google 明列追求不真實的提及沒有幫助（A1）；付費置入未揭露屬 spam policies 範圍 |
 | 以「GEO 技巧」改寫既有內容（塞統計、塞引言、改句式） | 綜述研究顯示無穩定跨平台因果效果，且可能損害檢索（A8） |
 | 依 user-agent 對 AI bot 回傳不同內容 | cloaking |
+| 寫入沒有佐證的經驗或驗證宣稱（「實測」「我們測試過」「使用一個月」「驗證有效」「tested」「verified」等）到 title、description、H1、內文或 JSON-LD | 原始碼、內文或使用者提供的資料找不到佐證即刪除或改為可核對的描述；Google 生成式 AI 內容文件要求發布前人工核對 AI 產出（含 title、meta description、結構化資料），評論頁須有親身使用的證據 |
 
 ---
 
@@ -448,6 +606,6 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 | 級別 | 判準 |
 |---|---|
 | **Critical** | 導致頁面無法被索引或無法被引用（全站 Disallow、誤設 noindex、封鎖檢索型 bot、canonical 指向錯誤頁、主要內容僅存在於 CSR） |
-| **High** | 主要頁面缺 title / description / h1，結構化資料解析失敗，或多語站缺 hreflang |
+| **High** | 主要頁面缺 title / description / h1，結構化資料解析失敗，多語站缺 hreflang，站內失效連結、孤立頁，Google 選定的 canonical 與宣告不符，主要頁面 CWV 為「差」或缺 viewport |
 | **Medium** | 缺 sitemap、缺 OG、標題階層混亂、套件登錄頁 metadata 空白、未驗證 GSC / BWT、內容頁缺 `dateModified` |
 | **Low** | 長度超標、實體名稱寫法不一致、缺 `Sitemap:` 指令 |

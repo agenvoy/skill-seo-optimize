@@ -64,6 +64,7 @@
 | S4 | `https://llmstxt.org/` | llms.txt 規格版本與修改日 |
 | S5 | `https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/` | Cloudflare Content Signals 語法與詞彙 |
 | S6 | `https://modelcontextprotocol.io/community/working-groups/server-card` | MCP Server Card 的 well-known 路徑是否定案 |
+| S8 | `https://github.com/workos/auth.md/blob/main/CHANGELOG.md`、`https://isitagentready.com/` | auth.md 版本與必要端點有無變動；Cloudflare Agent Readiness 檢查項目有無新增或移除 |
 | S7 | A-2 的 Google／OpenAI／Anthropic crawler 頁，加 Bing Webmaster Blog | 是否有廠商官方宣告支援 `Content-Usage`、Content-Signal、TDMRep、llms.txt |
 
 追加查詢（並行）：

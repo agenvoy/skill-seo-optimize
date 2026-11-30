@@ -105,6 +105,11 @@ SPA_MOUNT_RE = re.compile(
     re.IGNORECASE,
 )
 CSR_SHELL_MAX_WORDS = 50
+SCHEMA_RULES_PATH = Path(__file__).resolve().parent.parent / "references" / "jsons" / "schema_required.json"
+try:
+    SCHEMA_RULES = json.loads(SCHEMA_RULES_PATH.read_text(encoding="utf-8"))
+except (OSError, json.JSONDecodeError) as e:
+    raise SystemExit(f"[Internal] {SCHEMA_RULES_PATH.name}: {e}")
 VERIFICATION_META = {
     "google-site-verification": "google",
     "msvalidate.01": "bing",
@@ -163,6 +168,9 @@ class PageInfo:
     jsonld_types: list = field(default_factory=list)
     jsonld_invalid: int = 0
     jsonld_date_modified: bool = False
+    jsonld_missing: list = field(default_factory=list)
+    jsonld_no_rich_result: list = field(default_factory=list)
+    viewport: str = ""
     data_nosnippet: int = 0
     site_verification: list = field(default_factory=list)
     csr_shell: bool = False
@@ -240,6 +248,8 @@ def _collect_meta(content: str, page: PageInfo) -> None:
             page.site_verification.append(VERIFICATION_META[key])
         elif key == "robots":
             page.robots_meta = value
+        elif key == "viewport":
+            page.viewport = value
         elif key.startswith("og:"):
             page.og[key] = value
         elif key.startswith("twitter:"):
@@ -254,6 +264,32 @@ def _collect_links(content: str, page: PageInfo) -> None:
             page.canonical = attr.get("href", "")
         elif rel == "alternate" and attr.get("hreflang"):
             page.hreflang.append(attr["hreflang"])
+
+
+def _has_path(node, path: list) -> bool:
+    if not path:
+        return node not in (None, "", [], {})
+    if isinstance(node, list):
+        return bool(node) and all(_has_path(n, path) for n in node)
+    if not isinstance(node, dict):
+        return False
+    return _has_path(node.get(path[0]), path[1:])
+
+
+def _check_required(item: dict, types: list, page: PageInfo) -> None:
+    for t in types:
+        if t in SCHEMA_RULES["no_rich_result"]:
+            page.jsonld_no_rich_result.append(t)
+        rule = SCHEMA_RULES["required"].get(t)
+        if not rule:
+            continue
+        missing = []
+        for prop in rule["props"]:
+            options = prop if isinstance(prop, list) else [prop]
+            if not any(_has_path(item, o.split(".")) for o in options):
+                missing.append(" | ".join(options))
+        if missing:
+            page.jsonld_missing.append({"type": t, "missing": missing, "source": rule["source"]})
 
 
 def _collect_jsonld(content: str, page: PageInfo) -> None:
@@ -273,9 +309,9 @@ def _collect_jsonld(content: str, page: PageInfo) -> None:
                     page.jsonld_date_modified = True
                 if isinstance(item, dict) and item.get("@type"):
                     types = item["@type"]
-                    page.jsonld_types.extend(
-                        types if isinstance(types, list) else [types]
-                    )
+                    types = types if isinstance(types, list) else [types]
+                    page.jsonld_types.extend(types)
+                    _check_required(item, types, page)
 
 
 def parse_html(path: Path, rel: str) -> PageInfo | None:

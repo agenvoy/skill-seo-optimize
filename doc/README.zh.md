@@ -1,3 +1,5 @@
+最後更新：2026-11-30
+
 > [!NOTE]
 > 此 README 由 [SKILL](https://github.com/agenvoy/skill-readme-generate) 生成，英文版請參閱 [這裡](../README.md)。<br>
 > 此 skill 的實作內容全由 agent 生成，開發者僅針對 input / output 進行調整。
@@ -14,7 +16,7 @@
 
 ***
 
-> Agent Skill，具備每次強制重跑的近半年研究、依 surface 分流的規則與先規劃後套用的優化流程
+> Claude Code 的 AI SEO skill，具備強制一手來源研究、競品關鍵字熱度與線上站稽核
 
 ## 目錄
 
@@ -26,11 +28,11 @@
 
 > `/seo-optimize [PROJECT_PATH] [--plan] [--reset]` · [完整文件](./doc.zh.md)
 
-- **每次執行強制重跑研究** — 並行十一組查詢並以 WebFetch 實抓 Google、OpenAI、Anthropic 一手文件，與已驗證立場快照不符時就地更新快照，避免半年內已反轉的做法被憑記憶套用。
-- **一手來源裁決業界迷思** — 來源分四級，官方文件直接推翻部落格與 AEO SaaS 指南，被推翻的主張進「業界迷思」欄而非待執行項，專案中既有的無效設定（如非 agent 文件站的 llms.txt）列為可移除項。
-- **依 surface 分流的優化規則** — 分析器把程式碼類型與可部署的 web surface 分開盤點，無網站的函式庫／CLI 只優化套件登錄頁、GitHub 與實體一致性，不虛構頁面。
-- **訓練型與檢索型 crawler 分流** — robots.txt 依 bot 用途歸類，萬用字元全站封鎖或擋掉檢索型 bot 直接列 Critical，退出訓練與保留引用資格可同時成立。
-- **先規劃後套用的確認閘門** — 修改前先產出帶規則編號與 diff 預覽的規劃檔並等待確認，遠端 `gh repo edit` 只列指令、不執行任何 git 寫入。
+- **一手來源強制研究** — 3 日內沒有研究報告就並行十二組查詢、實抓 Google／OpenAI／Anthropic 一手文件與 IETF、IANA 標準狀態，被官方推翻的業界說法歸入迷思欄，回應最後列出本次發現的新規範。
+- **競品熱度驅動關鍵字** — 依熱度選出至少 3 個競品、中英各收 ≥ 10 個用詞，以 Google Trends 同一 anchor 跨批次換算熱度，冷僻詞直接淘汰，寫進 title 的詞組再量一次交由使用者篩選。
+- **依 surface 分流 R1–R21** — 分析器把程式碼類型與可部署 web surface 分開盤點，無網站的函式庫／CLI 只處理套件登錄頁、GitHub repo 與實體一致性，不虛構頁面優化。
+- **線上爬取與實測數據** — 爬取部署站的 sitemap、導向、404 探測、git 歷史推出的舊網址與站內連結圖，搭配 Search Console、GA4 與 CrUX 標出保護頁，距上次優化未滿 28 天或遇 core update 不判成效。
+- **網域資料夾與確認閘門** — 研究、config、規劃與執行結果依網域集中在 skill 層，修改前先出帶規則編號的規劃等待確認，`gh repo edit` 需同意才執行，不做任何 git 寫入。
 
 ## 架構
 
@@ -39,13 +41,14 @@
 ```mermaid
 graph TB
     User[使用者] -->|/seo-optimize| Skill[SKILL.md<br/>流程協調]
-    Skill --> Research[研究協定<br/>Phase A / B]
+    Skill --> Research[研究協定<br/>Phase A / B / C]
     Research --> Anchors[knowledge_anchors.md<br/>立場快照]
-    Skill --> Analyze[analyze_seo.py<br/>surface 盤點]
-    Skill --> Ask[詢問關鍵字<br/>config.json]
-    Analyze --> Rules[optimization_rules.md<br/>R1–R12 路由]
-    Research --> Rules
-    Ask --> Rules
+    Skill --> Analyze[analyze_seo.py<br/>原始碼盤點]
+    Skill --> Crawl[crawl_site.py<br/>線上爬取]
+    Research --> Trends[trends.py<br/>關鍵字熱度]
+    Analyze --> Rules[optimization_rules.md<br/>R1–R21 路由]
+    Crawl --> Rules
+    Trends --> Rules
     Rules --> Plan[規劃檔<br/>等待確認]
     Plan --> Apply[套用 + 執行結果]
 ```
