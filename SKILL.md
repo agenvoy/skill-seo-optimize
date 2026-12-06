@@ -23,7 +23,7 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 
 `{skill_dir}` 為本 `SKILL.md` 所在目錄的絕對路徑，依當前執行環境實際載入位置代入。
 
-所有產出（研究、config、plan、applied）集中在 `{skill_dir}/.doc/`，依網域分資料夾，不寫入專案目錄；結構與 `{網域}` 解析見 [`references/output_format.md`](references/output_format.md)「落檔規則」。目標未指定子網域時只分析 apex 網域本身。
+所有產出（研究、config、plan、applied）集中在 `{skill_dir}/.doc/`，依網域分資料夾，不寫入專案目錄；結構與 `{網域}` 解析見 [`{skill_dir}/references/output_format.md`](references/output_format.md)「落檔規則」。目標未指定子網域時只分析 apex 網域本身。
 
 **個別資訊集中在網域資料夾：** 只屬於單一網域或專案的資訊，包括關鍵字、競品、`one_liner`、使用者或呼叫方的站台決策（`decisions`）、與其他專案的關聯，全部記在 `{skill_dir}/.doc/{網域}/`；作者資訊記在 `{skill_dir}/.doc/author.json`。`SKILL.md` 與 `scripts/`（規則、anchors、研究協定、輸出格式、CHANGELOG）只寫適用所有網域的通用原則，範例用 `Acme`、`Jane Doe` 這類佔位名稱，不寫實際專案或人名；使用者對某個網域下的指定寫進該網域資料夾，不改規則檔。**為何：** 個別設定寫進通用規則，其他網域執行時會被套上不屬於它的決策；集中在一個資料夾，跨網域 review 與重跑時都能完整找回。
 
@@ -69,7 +69,7 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 
 ## Step 1：研究（強制 gate，不可跳過）
 
-**先檢查 `{skill_dir}/.doc/research/` 有無 3 日內生成的 SEO／AEO／GEO 研究報告**（檔名日期 ≥ `date -v-3d +%Y-%m-%d`，macOS；Linux 用 `date -d '3 days ago' +%Y-%m-%d`）：有則讀取最新一份沿用；沒有才完整跑一次 [`references/research_protocol.md`](references/research_protocol.md) 的 Phase A，結果存成 `{yyyy-MM-dd}.md`（skill 層，跨專案共用）。3 日沿用只適用這份報告；競品研究（Phase B）、補研究（Phase C）與熱度量測各依其步驟條件執行，不因此略過。
+**先檢查 `{skill_dir}/.doc/research/` 有無 3 日內生成的 SEO／AEO／GEO 研究報告**（檔名日期 ≥ `date -v-3d +%Y-%m-%d`，macOS；Linux 用 `date -d '3 days ago' +%Y-%m-%d`）：有則讀取最新一份沿用；沒有才完整跑一次 [`{skill_dir}/references/research_protocol.md`](references/research_protocol.md) 的 Phase A，結果存成 `{yyyy-MM-dd}.md`（skill 層，跨專案共用）。3 日沿用只適用這份報告；競品研究（Phase B）、補研究（Phase C）與熱度量測各依其步驟條件執行，不因此略過。
 
 | 條件 | 行為 |
 |---|---|
@@ -77,7 +77,7 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 | 有 3 日內的報告 | 讀取最新一份沿用，略過 A-1／A-2／A-5 與 anchors 更新，向使用者說一行「沿用 {報告路徑}」 |
 | 沒有 3 日內的報告 | 執行下列查詢並寫入報告 |
 | 執行查詢 | Phase A-1 十二組查詢並行送出；Phase A-2 五個一手來源以 WebFetch 實抓；Phase A-5 標準與提案追蹤（IANA well-known 註冊表、IETF aipref／webbotauth、llmstxt.org、Cloudflare Content Signals、MCP Server Card、auth.md 與 Cloudflare Agent Readiness）實抓並與 anchors A12 逐列比對 |
-| 查得結果與 [`references/knowledge_anchors.md`](references/knowledge_anchors.md) 不符 | 以本次實抓的 Tier 1 來源為準，**就地更新 knowledge_anchors.md** 並改寫其「上次驗證日期」 |
+| 查得結果與 [`{skill_dir}/references/knowledge_anchors.md`](references/knowledge_anchors.md) 不符 | 以本次實抓的 Tier 1 來源為準，**就地更新 knowledge_anchors.md** 並改寫其「上次驗證日期」 |
 | 網路不可用 | 明確告知使用者「本次未取得最新研究，以下依據為 {anchors 驗證日期} 的快照」，**不得靜默沿用** |
 | A-5 查到狀態變動 | 依 research_protocol A-5 判讀規則更新 A12、optimization_rules；進入可實作門檻且適用本專案者列入規劃 |
 
@@ -243,7 +243,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 
 ## Step 2.5：競品研究
 
-以 Step 2 的 seed 詞跑 [`references/research_protocol.md`](references/research_protocol.md) 的 Phase B（B-1～B-5），結果寫入同一份 research digest 的「競品研究」段。競品至少 3 個，依熱度由高到低取：使用者點名者全部納入，不足 3 個時依 B-4「確定競品清單」以熱度排序補滿。
+以 Step 2 的 seed 詞跑 [`{skill_dir}/references/research_protocol.md`](references/research_protocol.md) 的 Phase B（B-1～B-5），結果寫入同一份 research digest 的「競品研究」段。競品至少 3 個，依熱度由高到低取：使用者點名者全部納入，不足 3 個時依 B-4「確定競品清單」以熱度排序補滿。
 
 | 條件 | 行為 |
 |---|---|
@@ -372,7 +372,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 
 ## Step 3.5：補研究
 
-依 Step 3 的答案跑 [`references/research_protocol.md`](references/research_protocol.md) 的 Phase C，結果併入同一份 research digest。
+依 Step 3 的答案跑 [`{skill_dir}/references/research_protocol.md`](references/research_protocol.md) 的 Phase C，結果併入同一份 research digest。
 
 ---
 
@@ -391,7 +391,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 
 **為何：** 規劃的順序就是動手的順序；過時參數投入再多也不影響結果，放前面只會排擠真正有效的項目。
 
-再依 [`references/optimization_rules.md`](references/optimization_rules.md) 逐條比對分析結果，產出 `{skill_dir}/.doc/{網域}/plan/{yyyy-MM-dd_HH-mm}.md`（格式見 [`references/output_format.md`](references/output_format.md)），並把 config 的 `last_analyzed` 更新為本次日期。
+再依 [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) 逐條比對分析結果，產出 `{skill_dir}/.doc/{網域}/plan/{yyyy-MM-dd_HH-mm}.md`（格式見 [`{skill_dir}/references/output_format.md`](references/output_format.md)），並把 config 的 `last_analyzed` 更新為本次日期。
 
 **產出後必須向使用者呈現摘要並取得明確確認才進入 Step 5。**規劃會修改專案檔案，屬不易還原的動作。
 
@@ -443,7 +443,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 - [ ] 本次設計的關鍵字每個都能指到 digest「競品研究」的詞彙彙整列（≥ 2 來源且專案具備該能力），無冷僻詞，config 已寫入 `keyword_research`
 - [ ] B-4 競品用詞與 B-5 熱度已落 digest；放進 title／description／H1 的詞組已經 Step 3.2 重量並經使用者篩選，config 已寫入 `keyword_volume`
 - [ ] 本次改過的每個 title／description，主題詞與陳述都能在該頁 h1 或可見正文找到對應；沒有為了熱度放入該頁沒講的詞（R1、R2）
-- [ ] 定義／原理型頁面已依 R1「問句 title」判斷：適用者改為簡短問句（h1 同句、第一段即答案），不適用的頁型（首頁、參考頁、清單比較、版本頁）未改成問句
+- [ ] 已依 R1「問句 title」判斷：文件站內容頁（首頁、版本頁、404 除外）title 為依內容主軸發想的問句、答案在該頁正文，導覽標籤與 h1 未跟著改；不適用的頁型未改成問句
 - [ ] title、meta description、H1、首頁開頭不含競品名；每個競品在每個語言版本內文皆有點名，且符合「與競品建立關聯」邊界（可查證、無替代品框定、無競品衍生詞、未擅自新增比較頁或 FAQ 頁）
 - [ ] knowledge_anchors.md 與本次研究一致（不一致者已更新）
 - [ ] 每項套用的變更都能指到 `optimization_rules.md` 的規則編號
@@ -482,12 +482,12 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 
 | 階段 | 參考檔 | 用途 |
 |---|---|---|
-| Step 1 / 2.5 / 3.5 | [`references/research_protocol.md`](references/research_protocol.md) | 強制研究協定：查詢集、來源分級、衝突裁決、digest 格式 |
-| Step 2 | [`scripts/analyze_seo.py`](scripts/analyze_seo.py) | 本地原始碼盤點 |
-| Step 2 | [`scripts/crawl_site.py`](scripts/crawl_site.py) | 線上單一 host 爬取：sitemap、導向、`<head>`、404／導向探測、舊網址、站內連結圖、agent 探索資源 |
-| Step 2 | [`references/jsons/schema_required.json`](references/jsons/schema_required.json)、[`references/jsons/generic_anchors.json`](references/jsons/generic_anchors.json) | Google rich result 必填屬性；泛用錨文字清單 |
-| Step 2.5 / 3.2 | [`scripts/trends.py`](scripts/trends.py) | Google Trends 相對熱度，跨批次以同一 anchor 換算；輸出 avg、recent12w 與 recent4w |
-| Step 1 / 4 | [`references/knowledge_anchors.md`](references/knowledge_anchors.md) | 已驗證的一手立場快照，用於偵測變動與識破業界迷思；每次執行後更新 |
-| Step 4 / 5 | [`references/optimization_rules.md`](references/optimization_rules.md) | 規則 R1–R21、禁止動作、嚴重度定義 |
-| Step 4 / 6 | [`references/output_format.md`](references/output_format.md) | 規劃與執行結果的報告範本 |
+| Step 1 / 2.5 / 3.5 | [`{skill_dir}/references/research_protocol.md`](references/research_protocol.md) | 強制研究協定：查詢集、來源分級、衝突裁決、digest 格式 |
+| Step 2 | [`{skill_dir}/scripts/analyze_seo.py`](scripts/analyze_seo.py) | 本地原始碼盤點 |
+| Step 2 | [`{skill_dir}/scripts/crawl_site.py`](scripts/crawl_site.py) | 線上單一 host 爬取：sitemap、導向、`<head>`、404／導向探測、舊網址、站內連結圖、agent 探索資源 |
+| Step 2 | [`{skill_dir}/references/jsons/schema_required.json`](references/jsons/schema_required.json)、[`{skill_dir}/references/jsons/generic_anchors.json`](references/jsons/generic_anchors.json) | Google rich result 必填屬性；泛用錨文字清單 |
+| Step 2.5 / 3.2 | [`{skill_dir}/scripts/trends.py`](scripts/trends.py) | Google Trends 相對熱度，跨批次以同一 anchor 換算；輸出 avg、recent12w 與 recent4w |
+| Step 1 / 4 | [`{skill_dir}/references/knowledge_anchors.md`](references/knowledge_anchors.md) | 已驗證的一手立場快照，用於偵測變動與識破業界迷思；每次執行後更新 |
+| Step 4 / 5 | [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) | 規則 R1–R21、禁止動作、嚴重度定義 |
+| Step 4 / 6 | [`{skill_dir}/references/output_format.md`](references/output_format.md) | 規劃與執行結果的報告範本 |
 | Step 4 | [`CHANGELOG.md`](CHANGELOG.md) | 破壞性變更清單，快速定位既有產物與最新規範的差異 |

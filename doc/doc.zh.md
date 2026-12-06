@@ -1,6 +1,6 @@
 # seo-optimize - 技術文件
 
-最後更新：2026-11-30
+最後更新：2026-12-07
 
 > 返回 [README](./README.zh.md)
 
@@ -362,3 +362,7 @@ title／description 長度以顯示寬度計：CJK 與全形字元計 2、其餘
 | 建置產物 | 不直接改，改來源後重跑建置 |
 | 由產生器或呼叫方管理的檔案 | 不改，列「交由呼叫方」附規則編號與建議值 |
 | git | 不執行 `commit`／`push`／`tag` |
+
+***
+
+©️ 2026 [Pardn Chiu (邱敬幃)](https://www.linkedin.com/in/pardnchiu)

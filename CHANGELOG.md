@@ -2,10 +2,14 @@
 
 完整規範以 `SKILL.md` 與 `scripts/` 為準（＝最新規範）；本檔只用於快速定位先前執行本 skill 套用到專案的 SEO 變更（meta、JSON-LD、robots.txt、sitemap、`_headers`、llms.txt、建置腳本等）與最新規範的差異，命中即直接修改。
 
-最新改動：2026-11-30
+最新改動：2026-12-06
 
 ## 破壞性變更
 
+- 日文頁作者名顯示為 `Pardn Chiu (邱敬幃)` → 中文、日文頁 `邱敬幃 (Pardn Chiu)`，英文、韓文頁 `Pardn Chiu (邱敬幃)`；由產生器組成者列「交由呼叫方」（R10）
+- 版本頁依舊規則「保留 `/released/` 聚合頁可索引、單版本頁 noindex」→ 整個 `/released/*`（含聚合頁）`noindex, follow`，加 `X-Robots-Tag: noindex, follow`，sitemap 不列入任何 `/released/*`；robots.txt 不加 `Disallow`；由產生器管理者列「交由呼叫方」（R16）
+- llms.txt 有 `## Optional` 段 → 改為描述該段內容的 H2 段名（例：`## Release notes`），連結不變；由產生器組成者列「交由呼叫方」（R7.3；llms.txt v2.1 2026-11 移除 `Optional` 慣例）
+- 文件站內容頁 title 直接沿用導覽標籤或章節名（`Agent 人格｜Acme`），或問句 title 只用在定義／原理頁且限 ZH ≤ 12 字 → 首頁、版本頁、404 以外的文件頁 title 改為依該頁內容主軸發想的問句，導覽標籤與 h1 不變；title 由產生器組成者列「交由呼叫方」（R1 問句 title）
 - 內容雜湊納入 title／description／keywords／canonical／hreflang／JSON-LD，只改 meta 就更新 `dateModified`／可見日期／`lastmod` → 雜湊只算可見正文，meta 與 JSON-LD 變動不更新日期（R6 日期；Google gen-ai-attribution-factuality 2026-11-24）；由產生器管理的建置腳本列「交由呼叫方」
 - 依舊規則新增的 `FAQPage`／`HowTo` 不需移除；之後不再新增（R6）
 - 專案站 title（含首頁）含作者名，或尾綴為 `{品牌} Docs`／`{品牌} 文件` → 改為 `{頁面主題} | {專案名}`／`{頁面主題}｜{專案名}`，作者只留在署名列、`meta author`、JSON-LD `author`（R1）

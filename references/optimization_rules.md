@@ -60,26 +60,29 @@
 
 ### 問句 title
 
-搜尋者用問句找答案、第一頁也以問句為主的頁面，title 改成簡短問句，讓結果看起來就是對方要的答案。
+title 寫成讀者會問、該頁能回答的問句，讓結果看起來就是對方要的答案。導覽標籤（側欄、選單）與 h1 是站內定位用的主題名，維持原樣；問句只放 `<title>` 與同源的 og／twitter title、`headline`。
 
 | 條件 | 判準 |
 |---|---|
-| 適用 | 頁面主軸是回答一個定義或原理問題（`X 是什麼`、`what is X`、`how does X work`、`為什麼 X`），且至少一項成立：該頁 GSC 查詢含問句詞（是什麼／什麼是／如何／為什麼／what／how／why），或以 WebSearch 查該問句時第一頁過半 title 是問句 |
-| 不適用 | 首頁與品牌導覽頁（搜尋者要的是官網，不是答案）、API／CLI 參考、設定表、清單比較型查詢（第一頁慣例是 `Best X`、`X vs Y`）、版本頁 |
-| 長度 | 品牌尾綴之前，ZH ≤ 12 字、EN ≤ 6 個字；整條仍受 60 寬度上限；只放一個問句 |
-| 用詞 | 問句裡的主題詞取 Step 3.2 量過熱度的寫法；問號可省略，同站統一 |
-| 內容 | h1 用同一問句，第一段直接回答；第一段答不出來的問句不能放進 title |
-| 呼叫方 | title 由產生器組成時（例：wiki-generate 以 NAV 標籤組 title），標「交由呼叫方」，附建議的標籤與 h1 |
+| 適用 | 文件站：首頁、版本／更新紀錄頁、404 以外的每一頁（功能、設定、行為、比較、疑難排解、參考頁皆是）。其他站型：頁面主軸是回答一個定義或原理問題，且至少一項成立：該頁 GSC 查詢含問句詞（是什麼／什麼是／如何／為什麼／怎麼／what／how／why），或以 WebSearch 查該問句時第一頁過半 title 是問句 |
+| 不適用 | 首頁與品牌導覽頁（搜尋者要的是官網，不是答案）、版本／更新紀錄頁、404；非文件站的清單比較型查詢（第一頁慣例是 `Best X`、`X vs Y`） |
+| 發想 | title 的任務是勾起點擊：先找出讀者看完這頁能解開的內心疑惑（遇到什麼狀況、卡在哪、擔心什麼），用讀者自己的說法問出來，不是摘要頁面主題、也不是把導覽標籤加問號；可帶出觸發情境（新版本、逾時、出錯）與品牌名；最多兩個短問句 |
+| 長度 | 含品牌尾綴整條顯示寬度 ≤ 60 |
+| 用詞 | 主題詞取 Step 3.2 量過熱度的寫法；ZH 用全形 `？`、EN 用 `?`；各語言自行撰寫，不互譯 |
+| 內容 | 問句的答案要在該頁正文找得到；正文答不出來的問句不能放進 title |
+| 呼叫方 | title 由產生器組成時（例：wiki-generate 由 `seo.json` 的 `titles` 組 title），標「交由呼叫方」，附每頁建議問句 |
 
 | 例 | 判定 |
 |---|---|
-| `介紹｜Acme 文件` → `Acme 是什麼｜Acme 文件` | 適用：介紹頁回答「它是什麼」，第一段即答案 |
-| `What Is an AI Agent? \| Acme Docs` | 適用：第一頁幾乎都是 `What Is an AI Agent?` |
-| `REST API \| Acme Docs` 改成 `How Do I Call the Acme API?` | 不適用：參考頁，搜尋者查端點不查問題 |
+| 導覽標籤 `Web UI 介面差異比較` → `Web UI 介面有新版本？差異是什麼？｜Acme` | 適用：比較頁，讀者想知道改了什麼 |
+| 導覽標籤 `Agent 人格` → `Acme 的個人化設定怎麼設置？｜Acme` | 適用：設定頁，問句用讀者的說法而非內部術語 |
+| 導覽標籤 `Send 失敗與 fallback` → `模型呼叫逾時，錯誤時 Acme 怎麼處理？｜Acme` | 適用：行為頁，問句帶出觸發情境 |
+| `What Is an AI Agent? \| Acme` | 適用：定義頁，第一頁幾乎都是 `What Is an AI Agent?` |
+| `Agent 人格？｜Acme` | 禁止：只把導覽標籤加問號，沒有依內容發想 |
 | `Acme｜本地 AI Agent` 改成 `Acme 是什麼？` | 不適用：品牌首頁 |
-| `你知道 Acme 能幫你省下多少時間嗎？` | 禁止：誘餌問句，第一段答不出來，也超過長度 |
+| `你知道 Acme 能幫你省下多少時間嗎？` | 禁止：誘餌問句，正文答不出來 |
 
-**依據與觀察：** CTR 研究結論不一致（Top4 約 500 萬筆：含問句的 title CTR 高約 14.1%；Backlinko 約 400 萬筆：16.3% vs 15.5%，不顯著），兩者皆為相關性。問句 title 的作用是對齊第一頁慣例，不保證提高點擊；套用後依 SKILL.md 觀察期（≥ 28 天）以 GSC 比較該頁改版前後 CTR 與問句查詢曝光，有改善才推廣到同類頁面。
+**依據與觀察：** CTR 研究結論不一致（Top4 約 500 萬筆：含問句的 title CTR 高約 14.1%；Backlinko 約 400 萬筆：16.3% vs 15.5%，不顯著），兩者皆為相關性。文件站全面改問句是使用者 2026-12-01 的決定：導覽標籤服務站內瀏覽，title 服務搜尋結果，兩者分開；套用後依 SKILL.md 觀察期（≥ 28 天）以 GSC 比較改版前後 CTR 與問句查詢曝光並回報。
 
 ---
 
@@ -167,7 +170,7 @@
 - `SoftwareApplication` 的 rich result 須有 `offers.price`（免費填 `0`）與真實的 `aggregateRating` 或 `review`（A2）；沒有真實評分／評論者仍可標註，理由寫「實體理解」，不得補評分求資格
 - 既有標註正確 → 不動
 
-**必填屬性**：`analyze_seo.py`／`crawl_site.py` 的 `jsonld_missing` 依 `references/jsons/schema_required.json`（Google 各 rich result 文件的 Required properties）列出缺漏；`jsonld_no_rich_result` 為 Google 已不顯示 rich result 的類型（FAQPage、HowTo）。
+**必填屬性**：`analyze_seo.py`／`crawl_site.py` 的 `jsonld_missing` 依 `{skill_dir}/references/jsons/schema_required.json`（Google 各 rich result 文件的 Required properties）列出缺漏；`jsonld_no_rich_result` 為 Google 已不顯示 rich result 的類型（FAQPage、HowTo）。
 
 | 判準 | 動作 |
 |---|---|
@@ -199,7 +202,7 @@
 | 有 robots.txt 但無 `Sitemap:` 指令且 sitemap 存在 | 補指令 | Low |
 | 使用者明確表示要退出 AI 訓練 | 逐一列出訓練型 bot（見 A5 表），**不得**用 `*` | — |
 | robots.txt 封鎖使用者觸發型 fetcher（`Google-Agent`、`ChatGPT-User`、`Perplexity-User`） | 告知該規則無效（這些 fetcher 忽略 robots.txt，見 A5）；實際需要阻擋者改在 CDN / WAF 層處理 | Low |
-| 站台在 CDN／WAF 開 blanket bot protection（對所有自動化請求套 challenge／CAPTCHA 的規則），且未豁免 verified bots | 列入「需人工後續」：開啟「允許 verified bots」或改為只針對特定 bot 的規則；需暫時降速時短期回 429／503，不長期使用（A5，Search Central Blog 2026-11-11）。repo 看不出 CDN／WAF 設定時列為詢問項，不以偽造 `Googlebot` UA 的請求判斷（verified bot 以 IP 辨識，偽造 UA 必被 challenge） | High |
+| 站台在 CDN／WAF 開 blanket bot protection（對所有自動化請求套 challenge／CAPTCHA 的規則），且未豁免 verified bots | 列入「需人工後續」：開啟「允許 verified bots」或改為只針對特定 bot 的規則；需暫時降速時短期回 429／503，不長期使用，且降速規則排除 `/robots.txt`（robots.txt 回 429／5xx 時 Google 停爬全站，無快取版本時持續停爬；A5，Search Central Blog 2026-11-11、robots-txt-spec 2026-12-02）。repo 看不出 CDN／WAF 設定時列為詢問項，不以偽造 `Googlebot` UA 的請求判斷（verified bot 以 IP 辨識，偽造 UA 必被 challenge） | High |
 | 使用者要讓 Google 代管 agent 操作網站，但 CDN／WAF 有資料中心 ASN 封鎖、「AI agent」類別封鎖、互動式 CAPTCHA／JS challenge 或 per-IP rate limit 會攔到 `Google-Agent` | 列入「需人工後續」：以 `User-Agent` 含 `Google-Agent`＋IP 在 `user-triggered-agents.json`（有簽章時再驗 Web Bot Auth）辨識，已驗證者跳過 challenge；允許規則優先於上述封鎖、涵蓋站內搜尋／表單／XHR／`api.*` 等操作路徑、rate limit 豁免已驗證 IP 段、proxy 保留原始 IP 與簽章 header（A5，allow-google-agent 2026-11-17）。是否允許 agent 操作由使用者決定，未表態時列為詢問項，不預設放行 | Medium |
 | 使用者想退出 AI Overviews 而封鎖 `Google-Extended` | 告知 `Google-Extended` 不影響 AI Overviews / AI Mode；可退出的途徑是 Search Console「Search generative AI」property 層級開關（使用者手動設定，列入「需人工後續」）或 `nosnippet` 系列（同時移除一般摘要），說明兩者代價（A5） | — |
 | 新產生的 robots.txt 規則路徑含非 ASCII 字元 | 以 percent-encoded 形式書寫（`/foo/%E3%83%84`）；Google 兩者等價，編碼後第三方工具較易處理（A5，robots-txt-spec 2026-10-23） | — |
@@ -216,13 +219,14 @@
 
 **判準**：`web_surfaces` 非空即產生，不論是否為 agent-facing 文件（使用者 2026-10-21 指定：SEO／GEO／AEO 面向全部補齊）。
 
-**動作**：於文件站根目錄產生 llms.txt，列出主要文件頁的標題、URL 與一行說明，並依 llms.txt 規格**最新版**（A3、A12）實作其探索機制。研究查到規格新版時，新增的機制一律列入規劃實作，不列為「選用、由使用者決定」。目前（v2）包含：
+**動作**：於文件站根目錄產生 llms.txt，列出主要文件頁的標題、URL 與一行說明，並依 llms.txt 規格**最新版**（A3、A12）實作其探索機制。研究查到規格新版時，新增的機制一律列入規劃實作，不列為「選用、由使用者決定」。目前（v2.1）包含：
 
 | 項目 | 內容 |
 |---|---|
 | 每頁 Markdown 版 | `/{slug}.md`（目錄型 URL 用 `index.md`）；llms.txt 的連結指向 Markdown 版 |
 | 探索連結 | 每頁 `<head>` 加 `<link rel="alternate" type="text/markdown" href="...md">` 與 `<link rel="describedby" href="/llms.txt">` |
 | 可見連結 | 頁面可見區（如署名列）放 `llms.txt` 與本頁 Markdown 連結——fetch 工具把 HTML 轉成 Markdown 後連結仍在，不跟隨 `<head>` link 的 agent 也找得到 |
+| 段落格式 | H1 站名＋blockquote 摘要；每個 H2 段名描述該段內容（不用 `## Optional`，v2.1 已移除此慣例），段首可放一句摘要再列連結；連結寫相對路徑時在 blockquote 後加獨立一行 `Base URL: https://{host}/{涵蓋路徑}/`，未寫 `Base URL:` 時一律用絕對 URL |
 | 符號索引 | 函式庫／SDK 文件在 llms.txt 加 `## Symbols`：公開符號 → 記載它的頁面，讓以符號名查文件一次命中 |
 | 全文檔 | `llms-full.txt` 依導覽順序串接全部頁面、每段標示來源 URL；多語站每個語言各一份 |
 | 編碼 | `.md`、`.txt` 回應的 `Content-Type` 必須帶 `charset=utf-8`（靜態託管常預設不帶，瀏覽器以 Latin-1 解碼，CJK 全成亂碼）；部署後以 `curl -sI` 確認 |
@@ -312,11 +316,13 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 
 **多語名稱**：人名、組織名、產品名有兩種語言寫法時，每個語言版本以**該頁語言的名稱為主、另一語言為輔**，兩個語言版本的順序相反：
 
-| 位置 | 英文頁 | 中文頁 |
+| 位置 | 英文、韓文頁 | 中文、日文頁 |
 |---|---|---|
 | 顯示用（`<title>` 名稱段、`og:title`／`twitter:title`、H1、WebPage `name`、`meta author`、頭像 `alt`、404 頁） | `Jane Doe (王小明)` | `王小明 (Jane Doe)` |
-| JSON-LD Person／Organization `name` | 只寫該頁語言名稱（`Jane Doe`） | 只寫該頁語言名稱（`王小明`） |
+| JSON-LD Person／Organization `name` | 只寫該頁語言名稱（`Jane Doe`；韓文頁沒有韓文名時用英文名） | 只寫該頁語言名稱（`王小明`） |
 | JSON-LD `alternateName` | 放另一語言名稱與其他寫法（`王小明`、帳號名） | 放另一語言名稱與其他寫法（`Jane Doe`、帳號名） |
+
+作者本人（邱敬幃 / Pardn Chiu）：中文、日文頁 `邱敬幃 (Pardn Chiu)`，英文、韓文頁 `Pardn Chiu (邱敬幃)`（使用者 2026-12-03 指定）。
 
 - 輔助名稱寫在半形括號內、前面空一格；不用 `王小明 Jane Doe` 這類無分隔並列
 - 只有單一語言寫法的名稱（品牌只有英文名）各語言頁都用同一寫法，不硬翻譯
@@ -449,7 +455,8 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 
 | 選項 | 做法 |
 |---|---|
-| 保留索引頁、單頁 noindex | 保留聚合頁（如 `/released/`）可索引，個別頁加 `<meta name="robots" content="noindex, follow">` 並移出 sitemap |
+| 整組 noindex（版本頁預設） | 該前綴全部頁面（版本頁含 `/released/` 聚合頁）加 `<meta name="robots" content="noindex, follow">` 與 `X-Robots-Tag: noindex, follow`，並移出 sitemap；不用 robots.txt `Disallow`（擋爬後 Google 讀不到 noindex，網址可能只憑外部連結留在索引） |
+| 保留索引頁、單頁 noindex | 保留聚合頁可索引，個別頁加 `noindex, follow` 並移出 sitemap（版本頁以外的前綴，如標籤頁、分頁） |
 | 只移出 sitemap | 頁面仍可被連結發現，但不主動提交 |
 | 維持現狀 | 該類頁面確實有人搜（例：版本號查詢承接得到），記錄理由 |
 
@@ -457,6 +464,7 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 
 **邊界**：
 - 未經使用者確認不加 noindex（禁止動作「未經確認即改動 noindex」）
+- wiki-generate 文件站（範本 10.1.0 起）已將整個 `/released/*` 設為 noindex 並移出 sitemap：視為已決定，不列入決策、不建議恢復索引；檢查只確認 meta、`X-Robots-Tag` 與 sitemap 三者一致
 - 不刪除頁面；本規則只決定索引與提交範圍
 
 ---
@@ -537,7 +545,7 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 | `redirected_links` | 站內連結指向 3xx（含多跳） | Medium |
 | `deep_pages` | 距首頁 ≥ 4 次點擊；其中是保護頁、優先改善頁或 GA4 轉換頁者 | Medium（高價值頁 High） |
 | `linked_not_in_sitemap` | 站內有連結、回 200 的 HTML 頁不在 sitemap | Low（R16 已決定排除者不列） |
-| `generic_anchors` | 錨文字為空或屬 `references/jsons/generic_anchors.json` 的泛用詞 | Low |
+| `generic_anchors` | 錨文字為空或屬 `{skill_dir}/references/jsons/generic_anchors.json` 的泛用詞 | Low |
 | `top_inlinks` 與 GSC／GA4 對照 | 入站連結集中在法務、版本等低價值頁，保護頁或轉換頁的入站數低於站內中位數 | Medium |
 
 **動作**：

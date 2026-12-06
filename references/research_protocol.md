@@ -134,7 +134,7 @@ Tier 3/4 的主張與 Tier 1 衝突時：
 
 ### B-5 熱度量測（必跑）
 
-以 `scripts/trends.py` 量 Google Trends 相對熱度，候選詞包含：B-4 收集的每個詞（逐詞都量）、seed、本專案能力詞。同一次量測用同一個 anchor（選中等熱度、與專案直接相關的詞），跨批次才可比較。
+以 `{skill_dir}/scripts/trends.py` 量 Google Trends 相對熱度，候選詞包含：B-4 收集的每個詞（逐詞都量）、seed、本專案能力詞。同一次量測用同一個 anchor（選中等熱度、與專案直接相關的詞），跨批次才可比較。
 
 ```bash
 python3 -I {skill_dir}/scripts/trends.py --anchor "{anchor}" --geo {GEO,...} --hl {hl} "{term1}" "{term2}" ...

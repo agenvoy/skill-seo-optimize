@@ -1,6 +1,6 @@
 # seo-optimize - 架構
 
-最後更新：2026-11-30
+最後更新：2026-12-07
 
 > 返回 [README](./README.zh.md)
 
@@ -296,3 +296,7 @@ stateDiagram-v2
     Apply --> Verify
     Verify --> [*]
 ```
+
+***
+
+©️ 2026 [Pardn Chiu (邱敬幃)](https://www.linkedin.com/in/pardnchiu)
