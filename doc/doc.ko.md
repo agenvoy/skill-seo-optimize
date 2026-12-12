@@ -362,7 +362,3 @@ title과 description 길이는 표시 너비(CJK 및 전각 문자는 2, 기타�
 | 빌드 산출물 | 직접 수정하지 않고 소스를 고쳐 재빌드 |
 | 생성기 또는 호출자 관리 파일 | 수정하지 않고 규칙 ID 및 권장값과 함께 "호출자에게 전달"로 기재 |
 | git | `commit` / `push` / `tag` 절대 실행 안 함 |
-
-***
-
-©️ 2026 [Pardn Chiu (邱敬幃)](https://www.linkedin.com/in/pardnchiu)

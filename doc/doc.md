@@ -362,7 +362,3 @@ Items tied to obsolete parameters always go in an "obsolete parameters" section 
 | Build artifacts | Not edited directly; fix the source and rebuild |
 | Generator- or caller-managed files | Not edited; listed as "handed to caller" with rule ID and suggested value |
 | git | Never runs `commit` / `push` / `tag` |
-
-***
-
-©️ 2026 [Pardn Chiu (邱敬幃)](https://www.linkedin.com/in/pardnchiu)

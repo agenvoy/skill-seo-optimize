@@ -322,8 +322,6 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 | JSON-LD Person／Organization `name` | 只寫該頁語言名稱（`Jane Doe`；韓文頁沒有韓文名時用英文名） | 只寫該頁語言名稱（`王小明`） |
 | JSON-LD `alternateName` | 放另一語言名稱與其他寫法（`王小明`、帳號名） | 放另一語言名稱與其他寫法（`Jane Doe`、帳號名） |
 
-作者本人（邱敬幃 / Pardn Chiu）：中文、日文頁 `邱敬幃 (Pardn Chiu)`，英文、韓文頁 `Pardn Chiu (邱敬幃)`（使用者 2026-12-03 指定）。
-
 - 輔助名稱寫在半形括號內、前面空一格；不用 `王小明 Jane Doe` 這類無分隔並列
 - 只有單一語言寫法的名稱（品牌只有英文名）各語言頁都用同一寫法，不硬翻譯
 - 同一頁所有顯示位置用同一種順序；README（`README.md`／`README.zh.md`）由產生器管理時列入「交由呼叫方」

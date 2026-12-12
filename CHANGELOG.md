@@ -6,7 +6,7 @@
 
 ## 破壞性變更
 
-- 日文頁作者名顯示為 `Pardn Chiu (邱敬幃)` → 中文、日文頁 `邱敬幃 (Pardn Chiu)`，英文、韓文頁 `Pardn Chiu (邱敬幃)`；由產生器組成者列「交由呼叫方」（R10）
+- 日文頁作者名顯示為 `Jane Doe (王小明)` → 中文、日文頁 `王小明 (Jane Doe)`，英文、韓文頁 `Jane Doe (王小明)`；由產生器組成者列「交由呼叫方」（R10）
 - 版本頁依舊規則「保留 `/released/` 聚合頁可索引、單版本頁 noindex」→ 整個 `/released/*`（含聚合頁）`noindex, follow`，加 `X-Robots-Tag: noindex, follow`，sitemap 不列入任何 `/released/*`；robots.txt 不加 `Disallow`；由產生器管理者列「交由呼叫方」（R16）
 - llms.txt 有 `## Optional` 段 → 改為描述該段內容的 H2 段名（例：`## Release notes`），連結不變；由產生器組成者列「交由呼叫方」（R7.3；llms.txt v2.1 2026-11 移除 `Optional` 慣例）
 - 文件站內容頁 title 直接沿用導覽標籤或章節名（`Agent 人格｜Acme`），或問句 title 只用在定義／原理頁且限 ZH ≤ 12 字 → 首頁、版本頁、404 以外的文件頁 title 改為依該頁內容主軸發想的問句，導覽標籤與 h1 不變；title 由產生器組成者列「交由呼叫方」（R1 問句 title）

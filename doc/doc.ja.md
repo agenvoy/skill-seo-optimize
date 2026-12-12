@@ -362,7 +362,3 @@ title と description の長さは表示幅（CJK および全角文字は 2、�
 | ビルド成果物 | 直接編集せず、ソースを修正して再ビルド |
 | ジェネレータ／呼び出し元管理ファイル | 編集せず、ルール ID と推奨値を添えて「呼び出し元へ引き渡し」として記載 |
 | git | `commit` / `push` / `tag` は一切実行しない |
-
-***
-
-©️ 2026 [Pardn Chiu (邱敬幃)](https://www.linkedin.com/in/pardnchiu)
