@@ -2,10 +2,11 @@
 
 完整規範以 `SKILL.md` 與 `scripts/` 為準（＝最新規範）；本檔只用於快速定位先前執行本 skill 套用到專案的 SEO 變更（meta、JSON-LD、robots.txt、sitemap、`_headers`、llms.txt、建置腳本等）與最新規範的差異，命中即直接修改。
 
-最新改動：2026-12-10
+最新改動：2026-12-21
 
 ## 破壞性變更
 
+- robots.txt 有 `Content-Usage:` 行 → 移除該行，aipref 偏好改只由 HTTP header `Content-Usage` 輸出（`_headers` 或 worker）；`Content-Signal` 與 `__usage_ai-training` group 保留。由產生器管理者列「交由呼叫方」（R13；Lighthouse robots.txt 稽核判 `Unknown directive`）
 - 日文頁作者名顯示為 `Jane Doe (王小明)` → 中文、日文頁 `王小明 (Jane Doe)`，英文、韓文頁 `Jane Doe (王小明)`；由產生器組成者列「交由呼叫方」（R10）
 - 版本頁依舊規則「保留 `/released/` 聚合頁可索引、單版本頁 noindex」→ 整個 `/released/*`（含聚合頁）`noindex, follow`，加 `X-Robots-Tag: noindex, follow`，sitemap 不列入任何 `/released/*`；robots.txt 不加 `Disallow`；由產生器管理者列「交由呼叫方」（R16）
 - llms.txt 有 `## Optional` 段 → 改為描述該段內容的 H2 段名（例：`## Release notes`），連結不變；由產生器組成者列「交由呼叫方」（R7.3；llms.txt v2.1 2026-11 移除 `Optional` 慣例）

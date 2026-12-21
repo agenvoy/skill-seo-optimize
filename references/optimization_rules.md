@@ -12,7 +12,7 @@
 
 | 情境 | 生效規則組 |
 |---|---|
-| `web_surfaces` 非空 | R1–R6（頁面層）＋ R7（爬蟲指令）＋ R10（實體一致性）＋ R11（初始 HTML）＋ R12（索引提交）＋ R13（AI 使用偏好宣告）＋ R14（Favicon）＋ R15（網址遷移與導向）＋ R16（索引範圍）＋ R17（查詢承接分工，需 GSC 數據）＋ R18（索引狀態，需 GSC）＋ R19（Core Web Vitals 與行動版）＋ R20（站內連結結構）＋ R21（Agent 探索資源） |
+| `web_surfaces` 非空 | R1–R6（頁面層）＋ R7（爬蟲指令）＋ R10（實體一致性）＋ R11（初始 HTML）＋ R12（索引提交）＋ R13（AI 使用偏好宣告）＋ R14（Favicon）＋ R15（網址遷移與導向）＋ R16（索引範圍）＋ R17（查詢承接分工，需 GSC 數據）＋ R18（索引狀態，需 GSC）＋ R19（Core Web Vitals 與行動版）＋ R20（站內連結結構）＋ R21（Agent 探索資源）＋ R22（Agent 可存取性） |
 | `code_type` ∈ {library, cli} | R8（套件登錄頁）＋ R10 |
 | `git remote` 為 `github.com` | R9（GitHub repo description／topics／homepage 與 README 簡短描述），不論 `code_type` 與有無 `web_surfaces` |
 | 兩者皆成立（例：Go library 內含文件站） | 全部；且兩邊的專案描述、關鍵字必須一致（R10） |
@@ -382,7 +382,7 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 **動作**：
 - 第一次執行時詢問使用者政策：是否允許 AI 訓練（`train-ai`／`ai-train`）、AI 即時輸入（`ai-input`／`ai-use`）、搜尋（`search`），寫入 config（`ai_usage`）；之後依 config 套用，不再詢問
 - 依 A12 當下可實作的機制同時輸出，並存不衝突：
-  - IETF aipref：robots.txt `Content-Usage: train-ai=y|n, ai-use=y|n, search=y|n`；HTTP header `Content-Usage`（靜態站用 `_headers` 的 `/*` 規則）
+  - IETF aipref：只用 HTTP header `Content-Usage: train-ai=y|n, ai-use=y|n, search=y|n`（靜態站用 `_headers` 的 `/*` 規則，worker 在回應加 header）；**不寫進 robots.txt**。為何：Lighthouse「robots.txt 無效」稽核把 `Content-Usage` 判為 `Unknown directive`，整份 robots.txt 被標為格式錯誤（2026-12 實測；同檔的 `Content-Signal` 不報錯）
   - 共用訓練偏好 policy token：robots.txt 獨立 group `User-Agent: __usage_ai-training`，`train-ai=n` 寫 `Disallow: /`、`train-ai=y` 寫 `Allow: /`；不併入 `User-agent: *` group（`*` 不匹配此 token）
   - Cloudflare Content Signals：robots.txt `Content-signal: search=yes|no, ai-input=yes|no, ai-train=yes|no`
   - TDMRep：僅在使用者要表達 EU DSM 第 4 條保留時輸出 `/.well-known/tdmrep.json`
@@ -395,6 +395,7 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 - 詢問 `train-ai` 時一併說明：Google 將 `__usage_ai-training` 的 disallow 視同 disallow `Google-Extended`，同時退出 Gemini Apps grounding（A5）；退出訓練但保留 Gemini Apps grounding 無法以此 token 或 `Google-Extended` 達成
 - robots.txt 已有明列訓練型 bot 的 group（`Google-Extended`、`ClaudeBot` 等）且規則與 `train-ai` 值矛盾時，列出矛盾並請使用者決定改哪一邊：Google 與 Anthropic 皆以明列的 bot 規則優先於 `__usage_ai-training`，矛盾時共用 token 對該 bot 無效（A5，Anthropic 8896518 2026-11-04；Search Central Blog 2026-10-30）
 - Bing 頁面層 `ai-training`／`ai-grounding`（meta `Bingbot`、`X-Robots-Tag: Bingbot:`）只在使用者明確要對 Bing 做頁面層控制時輸出；`ai-grounding:disallow*` 會降低 Copilot 等 AI 體驗曝光，值須使用者決定（A12）
+- robots.txt 只放 RFC 9309 指令、`Sitemap`、`Content-Signal` 與 `__usage_ai-training` group；其他新提案指令先確認 Lighthouse robots.txt 稽核不報 `Unknown directive` 再放，否則改用 HTTP header 或 well-known 檔
 - 只追蹤不實作 A12 中「可實作＝否」或「網站端無需動作」的項目（Web Bot Auth、MCP Server Card、WebMCP、未獲廠商宣告支援的個人 draft）
 
 ---
@@ -582,6 +583,32 @@ config 已有 `one_liner` 且仍符合條件 → 沿用；不符或缺 → 重�
 - 不得宣稱這些機制提升排名或 AI 引用；它們是給 agent 的探索入口，主要搜尋引擎未宣告使用（A12）
 - auth.md 為廠商協定且仍在變動（A12），內容以 Phase A-5 S8 最新抓取為準
 - 第三方掃描分數（如 Cloudflare Agent Readiness）不作為成效依據，也不為了分數加入不適用的項目（A1）
+
+---
+
+## R22 — Agent 可存取性（無障礙樹）
+
+AI agent 瀏覽網頁時讀的是無障礙樹，不是畫面：沒有名稱的按鈕、連結在 agent 眼中無法辨識，也無法被指定操作。Lighthouse「代理可存取性」以「無障礙功能樹狀結構格式不正確」列出這類元素（例：`Buttons must have discernible text`）。
+
+**判準**：
+
+| 來源 | 判準 | 嚴重度 |
+|---|---|---|
+| `crawl_site.py` 的 `pages[].unnamed_controls` | `button`：`<button>` 沒有可見文字、`aria-label`／`aria-labelledby`／`title`，內部圖片也沒有非空 `alt`（`aria-hidden="true"` 除外） | Medium |
+| 同上 | `link`：`<a href>` 同上條件下沒有名稱 | Medium |
+| 同上 | `img_no_alt`：`<img>` 完全沒有 `alt` 屬性（`alt=""` 為裝飾圖，合格） | Low |
+| PageSpeed Insights（R19 的同一次量測加 `category=accessibility`） | `button-name`、`link-name`、`image-alt`、`label`、`select-name` 任一稽核未通過 | 同上分級 |
+
+**動作**：
+- 只有圖示或空內容的按鈕、連結：加描述動作的 `aria-label`（例：複製按鈕 `aria-label="Copy"`，多語頁用該頁語言），不加看不見的填充文字
+- 圖片：內容圖補描述性 `alt`；裝飾圖補 `alt=""`
+- 元素由函式庫或產生器輸出（例：Markdown 解析器自動加的程式碼複製按鈕）→ 追到產生層修正並升版，列「交由呼叫方」或上游修正項；不在每個專案各自用 JS 事後補屬性
+- 修正後以 `crawl_site.py` 重跑確認 `unnamed_controls.counts` 歸零
+
+**邊界**：
+- `crawl_site.py` 只讀初始 HTML；由 JS 產生的元素以 PageSpeed Insights 稽核為準，兩者都沒有資料時寫「未取得」
+- 只處理名稱缺失；色彩對比、焦點順序等其他無障礙項目不屬本規則，發現時列「需人工後續」
+- 不得宣稱補名稱會提升排名；它影響的是 agent 能否辨識與操作頁面
 
 ---
 

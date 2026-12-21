@@ -20,6 +20,10 @@ LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
 MAX_BODY = 3_000_000
 A_RE = re.compile(r"<a\s+([^>]*)>(.*?)</a>", re.DOTALL | re.IGNORECASE)
 IMG_ALT_RE = re.compile(r"""<img[^>]*\salt=["']([^"']*)["']""", re.IGNORECASE)
+BUTTON_RE = re.compile(r"<button\b([^>]*)>(.*?)</button>", re.DOTALL | re.IGNORECASE)
+IMG_RE = re.compile(r"<img\b([^>]*)>", re.IGNORECASE)
+NAME_ATTRS = ("aria-label", "aria-labelledby", "title")
+MAX_UNNAMED = 10
 SKIP_SCHEMES = ("mailto:", "tel:", "javascript:", "data:", "#")
 DEEP_DEPTH = 4
 GENERIC_ANCHORS_PATH = Path(__file__).resolve().parent.parent / "references" / "jsons" / "generic_anchors.json"
@@ -105,6 +109,36 @@ def anchors(base, body):
     return out
 
 
+def unnamed_controls(body):
+    out = collections.Counter()
+    samples = []
+
+    def note(kind, raw):
+        out[kind] += 1
+        if len(samples) < MAX_UNNAMED:
+            samples.append({"kind": kind, "html": " ".join(raw.split())[:160]})
+
+    def named(attrs, inner):
+        if any(attrs.get(k, "").strip() for k in NAME_ATTRS):
+            return True
+        if " ".join(A._strip_tags(inner).split()):
+            return True
+        return bool((m := IMG_ALT_RE.search(inner)) and m.group(1).strip())
+
+    for m in BUTTON_RE.finditer(body):
+        attrs = A._attrs(m.group(1))
+        if attrs.get("aria-hidden") != "true" and not named(attrs, m.group(2)):
+            note("button", m.group(0))
+    for m in A_RE.finditer(body):
+        attrs = A._attrs(m.group(1))
+        if attrs.get("href") and attrs.get("aria-hidden") != "true" and not named(attrs, m.group(2)):
+            note("link", m.group(0))
+    for m in IMG_RE.finditer(body):
+        if "alt" not in A._attrs(m.group(1)):
+            note("img_no_alt", m.group(0))
+    return {"counts": dict(out), "samples": samples}
+
+
 def page(url):
     h = hop(url)
     if h["status"] != 200:
@@ -112,6 +146,7 @@ def page(url):
     r = fetch(url)
     info = asdict(A.parse_html_text(r["body"], url))
     info["_links"] = anchors(r["url"], r["body"])
+    info["unnamed_controls"] = unnamed_controls(r["body"])
     links = [A._attrs(f) for f in A.LINK_RE.findall(r["body"])]
     info.update(h)
     info["x_default"] = any(l.get("hreflang", "").lower() == "x-default" for l in links)

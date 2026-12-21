@@ -40,7 +40,7 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 | 偵測結果 | 必檢規則 |
 |---|---|
 | `git remote get-url origin` 為 `github.com` | R9：repo description、topics、homepage 與 README 簡短描述，不一致時以 `AskUserQuestion` 附完整 `gh repo edit` 指令詢問 |
-| `web_surfaces` 非空 | R1–R7、R10–R21 頁面層、爬蟲指令、站內連結與 agent 探索資源 |
+| `web_surfaces` 非空 | R1–R7、R10–R22 頁面層、爬蟲指令、站內連結、agent 探索資源與 agent 可存取性 |
 | `code_type` ∈ {library, cli} | R8 套件登錄頁、R10 |
 
 呼叫方指明由它產生的檔案（例：建置來源、設定檔、頁面原始檔）本 skill 只檢查、不修改：修正項照常列入規劃並標「交由呼叫方」，由呼叫方依規劃套用。呼叫方或使用者給的站台決策（例：title 不列某類名稱、保留某檔、不設競品）寫入 config `decisions`。
@@ -142,6 +142,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 | `pages[].jsonld_missing`、`jsonld_no_rich_result` | → R6 必填屬性 |
 | `pages[].viewport` | → R19 |
 | `agent_discovery` | 首頁 Link header、`/.well-known/api-catalog`、`/auth.md`、OAuth metadata 的狀態 → R21 |
+| `pages[].unnamed_controls` | 沒有名稱的按鈕、連結與沒有 `alt` 的圖片 → R22 |
 | `pages[]` 與 `analyze_seo.py` 的 `pages` 不一致 | 線上與原始碼漂移（例：建置未部署、worker 改寫），以線上為準列缺口並註明來源檔 |
 
 **舊網址清單：** 由 git 歷史推出被刪除或改名的頁面原始檔，依專案的「原始檔 → URL」對應換算成網址寫入清單檔（放 `{網域}/analysis/legacy-{yyyy-MM-dd}.txt`）；呼叫方已提供當日清單檔就沿用。依專案路由規則換算，換算不出的列入規劃「未確認」而不猜。
@@ -198,7 +199,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 
 ### Core Web Vitals（有部署網域時）
 
-依 R19 呼叫 PageSpeed Insights API（`strategy=mobile`）量測，取回應中 CrUX 實測資料的 LCP、INP、CLS 第 75 百分位與分類；URL 層級沒有資料改看 origin 層級。原始回應摘要存 `{網域}/analysis/cwv-{yyyy-MM-dd}.json`。API 回錯誤時照 R19 邊界處理。
+依 R19 呼叫 PageSpeed Insights API（`strategy=mobile`，同時帶 `category=performance&category=accessibility`，後者供 R22）量測，取回應中 CrUX 實測資料的 LCP、INP、CLS 第 75 百分位與分類；URL 層級沒有資料改看 origin 層級。原始回應摘要存 `{網域}/analysis/cwv-{yyyy-MM-dd}.json`。API 回錯誤時照 R19 邊界處理。
 
 **為何：** 原始碼與線上爬取只看得到頁面寫了什麼，看不到搜尋者用什麼詞找到它、找到後有沒有點；已有曝光但意圖不符的頁面是成本最低的機會，已帶流量的頁面被無據改 title 或 URL 則是最直接的損失。分組加總當總計是最常見的錯讀：示範站 577 點擊中 426 點擊對不到可見查詢。
 
@@ -316,8 +317,11 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 
 候選要是使用者會輸入搜尋框的詞，不是內部術語；不得從專案名硬湊。每個候選附 B-5 熱度（avg／recent12w／recent4w）與競品交集。
 
-### Step 3.2：熱度複查（定案後，寫入 config 前）
+### B-6：逐詞月搜尋量（選詞與定案複測均必做）
+Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：準備 UTF-8 JSON 如 `{"en":["AI agent"],"zh-TW":["AI 助理"],"zh-CN":["AI 助手"],"ja":["AIエージェント"],"ko":["AI 에이전트"]}`，執行 `python3 /Users/pardn/.claude/skills/seo-optimize/scripts/dataforseo.py INPUT.json` 預覽；以 `--check` 取代檔名驗證語言，缺 DATAFORSEO_API_KEY 用 store_secret 安全收取 API login:API password。確認費率、批數與使用者付費授權後才在預覽指令附加 `--live NEW_DIR`；失敗不自動重送。核對 *.raw.json 的地域、語言、月份與 USD 費用，*.json 只採 known；近似詞、跨語及繁簡重疊交 Step 3.3 審核，不直接加總；廣告競爭非 SEO 難度。
+依使用者指定的查詢語言與地域分表，Agenvoy 僅限全球英文、全球中文（繁簡）、日本日文、韓國韓文。先取 Google Ads Keyword Planner 歷史數據或匯出，次選可追溯的第三方 Google 估值；不得擅自付費。逐詞保留原詞、語言、地區、引擎、期間（優先最近 12 個完整月）、月均或區間、來源連結或檔案、擷取日、近似詞群組、意圖、對應能力與 URL。全球字串不等於已篩語言。缺值標未知，列所缺資料；禁止用 Trends、GSC、網站造訪或別國數據補值。列已知／候選數，Step 3.2 替換後重算。
 
+### Step 3.2：熱度複查（定案後，寫入 config 前）
 使用者選定關鍵字、或規劃中寫好 title／description 後，把**實際要放進 title／description／H1 的詞組**（不是概念）用 `trends.py` 重量一次，附表以 `AskUserQuestion` 請使用者篩選；使用者通過後才寫入 config 與規劃。
 
 | 條件 | 行為 |
@@ -369,6 +373,10 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 `domain` 依 output_format.md「落檔規則」的網域來源推得；有 `web_surfaces` 卻推不出時**問使用者**，不得填入佔位網域。無 `web_surfaces` 的套件不填 `domain`，資料夾用 `github-com-{owner}-{repo}`，不問。
 
 ---
+
+## Step 3.3：去重需求與目標缺口（規劃前必做）
+同來源、期間、引擎及可比市場才合計。正規化大小寫、空白與拼寫，核對繁簡、近似詞共享量及全球與區域重疊；共享量只計一次，歸屬不明獨列；同意圖不同獨立查詢可加總，但同查詢不能按多頁重算。逐市場與跨市場輸出去重清單、排除理由、已知小計及未知項，區間分上下限；資料不足不得宣稱完整總量。
+區分市場量、產品可承接量與工作階段。逐群估算月搜尋量 × 可取得曝光比例 × 對應排名 CTR × 每點擊工作階段，另加已排重 AI 引薦；目標缺口以目標減估計值（最低零）。有目標時反推需求：目標扣除獨立 AI 引薦後除以上述三係數乘積。列保守／中性／積極假設及依據，零分母不估，缺數僅報情境門檻；不得把目標、曝光或提及當作實績。品牌、競品導航與非品牌分列，無證據不指定核心詞。將明細、假設、缺口與補件方式附於規劃及最終報告。
 
 ## Step 3.5：補研究
 
@@ -435,6 +443,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 - [ ] GSC 可讀時已依 R18 範圍跑 URL Inspection 並寫明抽樣範圍；GA4 已查找，可讀時保護頁納入轉換頁，不可讀時已註明原因
 - [ ] 已以 PageSpeed Insights 量 CWV（或註明未取得原因），未以 Lighthouse 實驗室分數代替 CrUX；`viewport` 已檢查
 - [ ] `jsonld_missing` 每項已依 R6 補上或註明不具資格的原因；`jsonld_no_rich_result` 類型未以 rich result 為理由
+- [ ] R22 已依 `unnamed_controls` 與 PSI 無障礙稽核判讀：沒有名稱的按鈕、連結已補 `aria-label` 或追到產生層，未以 JS 事後補屬性
 - [ ] R21 已依 `agent_discovery` 判讀：Link header 只指向回 200 的資源；API Catalog／auth.md 不適用者列入「不執行項目」，未發布空檔或指向不存在端點的檔案
 - [ ] 研究對象為使用者提及的目標（未提及則為本專案）；文件不足時已做全專案分析
 - [ ] Step 1 報告的可執行結論與新規範已逐條對照目標，缺口皆已列入規劃或「不執行項目」
@@ -488,6 +497,6 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 | Step 2 | [`{skill_dir}/references/jsons/schema_required.json`](references/jsons/schema_required.json)、[`{skill_dir}/references/jsons/generic_anchors.json`](references/jsons/generic_anchors.json) | Google rich result 必填屬性；泛用錨文字清單 |
 | Step 2.5 / 3.2 | [`{skill_dir}/scripts/trends.py`](scripts/trends.py) | Google Trends 相對熱度，跨批次以同一 anchor 換算；輸出 avg、recent12w 與 recent4w |
 | Step 1 / 4 | [`{skill_dir}/references/knowledge_anchors.md`](references/knowledge_anchors.md) | 已驗證的一手立場快照，用於偵測變動與識破業界迷思；每次執行後更新 |
-| Step 4 / 5 | [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) | 規則 R1–R21、禁止動作、嚴重度定義 |
+| Step 4 / 5 | [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) | 規則 R1–R22、禁止動作、嚴重度定義 |
 | Step 4 / 6 | [`{skill_dir}/references/output_format.md`](references/output_format.md) | 規劃與執行結果的報告範本 |
 | Step 4 | [`CHANGELOG.md`](CHANGELOG.md) | 破壞性變更清單，快速定位既有產物與最新規範的差異 |
