@@ -1,6 +1,6 @@
 # seo-optimize - Architecture
 
-Last updated: 2026-12-07
+Last updated: 2026-12-30
 
 > Back to [README](../README.md)
 
@@ -19,14 +19,17 @@ graph TB
     Skill --> Ask[AskUserQuestion<br/>Keywords / locality / AI usage]
     Ask --> Store[(.doc/domain/<br/>config / research / analysis)]
     Data --> Store
-    Analyze --> Rules[optimization_rules.md<br/>Routing + R1–R21]
+    Analyze --> Rules[optimization_rules.md<br/>Routing + R1–R23]
     Crawl --> Rules
     Store --> Rules
     Research --> Rules
-    Rules --> Plan[plan/ts.md]
+    Rules --> Reports[pages/slug.md<br/>one report per page]
+    Reports --> Batch[Daily batch<br/>R23 quota and order]
+    Batch --> Plan[plan/ts.md]
     Plan --> Gate{User confirms}
     Gate -->|Confirmed| Apply[Apply file changes]
     Apply --> Applied[applied/ts.md]
+    Applied -->|pages/slug.md status and last_pushed| Reports
 ```
 
 ## Module: Research Protocol
@@ -36,7 +39,7 @@ Phase A captures the last six months of SEO / AEO / GEO state and tracks standar
 ```mermaid
 graph TB
     subgraph PhaseA[Phase A: Step 1]
-        Cache{research/ has a report within 3 days} -->|Yes| Reuse[Reuse report]
+        Cache{research/ has a report created within 24 hours} -->|Yes| Reuse[Reuse report]
         Cache -->|No| A1[A-1 twelve parallel queries]
         Cache -->|No| A2[A-2 five live-fetched primary sources]
         Cache -->|No| A5[A-5 standards tracking<br/>IANA / IETF / llmstxt / MCP / auth.md]
@@ -187,7 +190,7 @@ graph TB
         In[Analysis results] --> HasWeb{web_surfaces non-empty}
         In --> IsPkg{code_type is library / cli}
         In --> IsGH{remote on github.com}
-        HasWeb -->|Yes| Page[R1–R7 page layer and crawler directives<br/>R11–R16 HTML / indexing / AI prefs / favicon / redirects / scope<br/>R19–R21 CWV / links / agent discovery]
+        HasWeb -->|Yes| Page[R1–R7 page layer and crawler directives<br/>R11–R16 HTML / indexing / AI prefs / favicon / redirects / scope<br/>R19–R23 CWV / links / agent discovery / accessibility / update pace]
         HasWeb -->|Yes and GSC readable| GSC[R17 query ownership<br/>R18 index status]
         IsPkg -->|Yes| Pkg[R8 registry page]
         IsGH -->|Yes| GH[R9 repo description / topics / homepage]
@@ -202,6 +205,26 @@ graph TB
     Severity --> Plan[plan/ts.md]
 ```
 
+## Module: Daily Batch
+
+Every page keeps its own report, and each run pushes only the best-suited pages, so a site updated daily never changes a large share of its pages at once.
+
+```mermaid
+graph TB
+    subgraph Daily[R23 daily batch]
+        Reports[pages/slug.md<br/>pending] --> Eligible{Observing or awaiting decision}
+        Eligible -->|Yes| Wait[Stay queued]
+        Eligible -->|No| Rank[Changing today → severity → GSC impressions]
+        Used[URLs changed or pushed in 7 days] --> Quota[Daily quota<br/>7-day total stays under 30%]
+        Rank --> Pick[Daily batch]
+        Quota --> Pick
+        Urgent[Critical / wrong content / security / breaking change] -->|Bypasses quota| Pick
+    end
+    Pick --> Plan[plan/ts.md]
+    Plan -->|Confirmed and applied| Observe[Observing for 28 days]
+    Observe --> Reports
+```
+
 ## Module: Domain Store
 
 Information that belongs to one domain lives in `{skill_dir}/.doc/{domain}/`; the shared rule files never carry project-specific decisions.
@@ -214,6 +237,7 @@ graph TB
         subgraph Domain[Domain folder]
             Config[config.json<br/>keywords / competitors / one_liner / decisions]
             Digest[research/date.md<br/>Phase B / C]
+            PageReports[pages/slug.md<br/>page reports / status / last_pushed]
             Plans[plan/ts.md]
             Applied[applied/ts.md]
             Analysis[analysis/<br/>gsc / ga4 / cwv / inspect / legacy]
@@ -221,7 +245,8 @@ graph TB
     end
     Plans -->|Last conclusions| Step2[Step 2 recheck]
     Applied -->|Unapplied / manual follow-up| Step2
-    Config -->|last_optimized| Window{28+ days ago}
+    PageReports -->|Pending pages| Plans
+    PageReports -->|last_pushed| Window{28+ days ago}
     Window -->|Yes| Compare[Compare equal windows before and after]
     Window -->|No| Hold[Observation window too short, no verdict]
     Author --> R10[R10 Person sameAs]
@@ -241,7 +266,7 @@ sequenceDiagram
     participant D as .doc/domain
     participant P as Project files
     U->>S: /seo-optimize [PATH] [--plan] [--reset]
-    S->>R: Phase A (or reuse a report within 3 days)
+    S->>R: Phase A (or reuse a report created within 24 hours)
     R-->>S: research/date.md (updates knowledge_anchors.md if needed)
     S->>D: Read last plan / applied / config
     S->>A: Inventory PROJECT_PATH
@@ -262,6 +287,8 @@ sequenceDiagram
         S->>D: Write config.json
     end
     S->>R: Phase C targeted research
+    S->>D: pages/slug.md for every page
+    S->>S: Pick the daily batch by R23
     S->>D: plan/ts.md (updates last_analyzed)
     S->>U: Present plan summary
     alt --plan
@@ -270,6 +297,7 @@ sequenceDiagram
         S->>P: Apply item by item (no git writes)
         S->>U: Ask before gh repo edit
         S->>D: applied/ts.md (updates last_optimized only when something applied)
+        S->>D: pages/slug.md (pushed pages: observing + last_pushed)
         S-->>U: Results + newly found rules
     end
 ```
@@ -288,7 +316,9 @@ stateDiagram-v2
     Recheck --> Design: User changes terms
     Recheck --> TargetedResearch: Filter passed
     LoadConfig --> TargetedResearch
-    TargetedResearch --> Plan
+    TargetedResearch --> PageReports
+    PageReports --> DailyBatch: rank pending pages within quota
+    DailyBatch --> Plan
     Plan --> [*]: --plan
     Plan --> AwaitConfirm
     AwaitConfirm --> Apply: User confirms

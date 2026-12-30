@@ -1,6 +1,6 @@
 # seo-optimize - アーキテクチャ
 
-最終更新: 2026-12-07
+最終更新: 2026-12-30
 
 > [README](./README.ja.md) に戻る
 
@@ -19,14 +19,17 @@ graph TB
     Skill --> Ask[AskUserQuestion<br/>キーワード / 地域性 / AI 利用]
     Ask --> Store[(.doc/domain/<br/>config / research / analysis)]
     Data --> Store
-    Analyze --> Rules[optimization_rules.md<br/>ルーティング + R1–R21]
+    Analyze --> Rules[optimization_rules.md<br/>ルーティング + R1–R23]
     Crawl --> Rules
     Store --> Rules
     Research --> Rules
-    Rules --> Plan[plan/ts.md]
+    Rules --> Reports[pages/slug.md<br/>1ページ1レポート]
+    Reports --> Batch[日次バッチ<br/>R23 の上限と順序]
+    Batch --> Plan[plan/ts.md]
     Plan --> Gate{ユーザー確認}
     Gate -->|確認済み| Apply[ファイル変更を適用]
     Apply --> Applied[applied/ts.md]
+    Applied -->|pages/slug.md の状態と last_pushed| Reports
 ```
 
 ## Module: リサーチプロトコル
@@ -36,7 +39,7 @@ Phase A は直近半年間の SEO / AEO / GEO の状況を取得して標準を�
 ```mermaid
 graph TB
     subgraph PhaseA[Phase A: Step 1]
-        Cache{research/ に3日以内のレポートがあるか} -->|はい| Reuse[レポートを再利用]
+        Cache{research/ に24時間以内に作成されたレポートがあるか} -->|はい| Reuse[レポートを再利用]
         Cache -->|いいえ| A1[A-1 12個の並列クエリ]
         Cache -->|いいえ| A2[A-2 5つの一次情報をライブ取得]
         Cache -->|いいえ| A5[A-5 標準追跡<br/>IANA / IETF / llmstxt / MCP / auth.md]
@@ -187,7 +190,7 @@ graph TB
         In[分析結果] --> HasWeb{web_surfaces が空でない}
         In --> IsPkg{code_type が library / cli}
         In --> IsGH{github.com のリモート}
-        HasWeb -->|はい| Page[R1–R7 ページ層とクローラ指示<br/>R11–R16 HTML / インデックス / AI 設定 / favicon / リダイレクト / 範囲<br/>R19–R21 CWV / リンク / エージェント探索]
+        HasWeb -->|はい| Page[R1–R7 ページ層とクローラ指示<br/>R11–R16 HTML / インデックス / AI 設定 / favicon / リダイレクト / 範囲<br/>R19–R23 CWV / リンク / エージェント探索 / アクセシビリティ / 更新頻度]
         HasWeb -->|はい かつ GSC 可読| GSC[R17 クエリ所有権<br/>R18 インデックス状態]
         IsPkg -->|はい| Pkg[R8 レジストリページ]
         IsGH -->|はい| GH[R9 リポ description / topics / homepage]
@@ -202,6 +205,26 @@ graph TB
     Severity --> Plan[plan/ts.md]
 ```
 
+## Module: 日次バッチ
+
+ページごとにレポートを持ち、1回の実行では最適なページだけを反映するため、毎日更新されるサイトでも大きな割合のページが一度に変わることはありません。
+
+```mermaid
+graph TB
+    subgraph Daily[R23 日次バッチ]
+        Reports[pages/slug.md<br/>反映待ち] --> Eligible{観察中または要ユーザー判断}
+        Eligible -->|はい| Wait[キューに残す]
+        Eligible -->|いいえ| Rank[当日更新予定 → 重要度 → GSC 表示回数]
+        Used[7日以内に変更または反映した URL] --> Quota[当日の上限<br/>7日合計を 30% 未満に維持]
+        Rank --> Pick[日次バッチ]
+        Quota --> Pick
+        Urgent[Critical / 内容の誤り / セキュリティ / 破壊的変更] -->|上限の対象外| Pick
+    end
+    Pick --> Plan[plan/ts.md]
+    Plan -->|確認して適用| Observe[28日間観察]
+    Observe --> Reports
+```
+
 ## Module: ドメインストア
 
 1つのドメインに属する情報は `{skill_dir}/.doc/{domain}/` に保存され、共通のルールファイルにはプロジェクト固有の決定を持たせません。
@@ -214,6 +237,7 @@ graph TB
         subgraph Domain[ドメインフォルダ]
             Config[config.json<br/>キーワード / 競合 / one_liner / decisions]
             Digest[research/date.md<br/>Phase B / C]
+            PageReports[pages/slug.md<br/>ページレポート / 状態 / last_pushed]
             Plans[plan/ts.md]
             Applied[applied/ts.md]
             Analysis[analysis/<br/>gsc / ga4 / cwv / inspect / legacy]
@@ -221,7 +245,8 @@ graph TB
     end
     Plans -->|前回の結論| Step2[Step 2 再確認]
     Applied -->|未適用 / 要手動対応| Step2
-    Config -->|last_optimized| Window{28日以上経過}
+    PageReports -->|反映待ちページ| Plans
+    PageReports -->|last_pushed| Window{28日以上経過}
     Window -->|はい| Compare[前後同期間を比較]
     Window -->|いいえ| Hold[観察期間が短いため判定保留]
     Author --> R10[R10 Person sameAs]
@@ -241,7 +266,7 @@ sequenceDiagram
     participant D as .doc/domain
     participant P as プロジェクトファイル
     U->>S: /seo-optimize [PATH] [--plan] [--reset]
-    S->>R: Phase A（または3日以内のレポート再利用）
+    S->>R: Phase A（または24時間以内に作成されたレポートを再利用）
     R-->>S: research/date.md（必要に応じ knowledge_anchors.md 更新）
     S->>D: 前回の plan / applied / config を読み込み
     S->>A: PROJECT_PATH を棚卸し
@@ -262,6 +287,8 @@ sequenceDiagram
         S->>D: config.json 書き込み
     end
     S->>R: Phase C 補完リサーチ
+    S->>D: 全ページの pages/slug.md
+    S->>S: R23 に従い日次バッチを選定
     S->>D: plan/ts.md（last_analyzed 更新）
     S->>U: 計画サマリーを提示
     alt --plan
@@ -270,6 +297,7 @@ sequenceDiagram
         S->>P: 1項目ずつ適用（git 書き込みなし）
         S->>U: gh repo edit 前に確認
         S->>D: applied/ts.md（適用あり時のみ last_optimized 更新）
+        S->>D: pages/slug.md（反映済みページを観察中にし last_pushed を記録）
         S-->>U: 結果 + 新規発見ルール
     end
 ```
@@ -288,7 +316,9 @@ stateDiagram-v2
     Recheck --> Design: ユーザーが語句を変更
     Recheck --> TargetedResearch: 絞り込み通過
     LoadConfig --> TargetedResearch
-    TargetedResearch --> Plan
+    TargetedResearch --> PageReports
+    PageReports --> DailyBatch: 上限内で反映待ちページを順に選定
+    DailyBatch --> Plan
     Plan --> [*]: --plan
     Plan --> AwaitConfirm
     AwaitConfirm --> Apply: ユーザー確認

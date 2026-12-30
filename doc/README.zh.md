@@ -1,4 +1,4 @@
-最後更新：2026-12-07
+最後更新：2026-12-30
 
 > [!NOTE]
 > 此 README 由 [SKILL](https://github.com/agenvoy/skill-readme-generate) 生成。<br>
@@ -32,11 +32,11 @@
 
 > `/seo-optimize [PROJECT_PATH] [--plan] [--reset]` · [完整文件](./doc.zh.md)
 
-- **一手來源強制研究** — 3 日內沒有研究報告就並行十二組查詢、實抓 Google／OpenAI／Anthropic 一手文件與 IETF、IANA 標準狀態，被官方推翻的業界說法歸入迷思欄，回應最後列出本次發現的新規範。
+- **一手來源強制研究** — 沒有 24 小時內建立的研究報告就並行十二組查詢、實抓 Google／OpenAI／Anthropic 一手文件與 IETF、IANA 標準狀態，被官方推翻的業界說法歸入迷思欄，回應最後列出本次發現的新規範。
 - **競品熱度驅動關鍵字** — 依熱度選出至少 3 個競品、中英各收 ≥ 10 個用詞，以 Google Trends 同一 anchor 跨批次換算熱度，冷僻詞直接淘汰，寫進 title 的詞組再量一次交由使用者篩選。
-- **依 surface 分流 R1–R21** — 分析器把程式碼類型與可部署 web surface 分開盤點，無網站的函式庫／CLI 只處理套件登錄頁、GitHub repo 與實體一致性，不虛構頁面優化。
-- **線上爬取與實測數據** — 爬取部署站的 sitemap、導向、404 探測、git 歷史推出的舊網址與站內連結圖，搭配 Search Console、GA4 與 CrUX 標出保護頁，距上次優化未滿 28 天或遇 core update 不判成效。
-- **網域資料夾與確認閘門** — 研究、config、規劃與執行結果依網域集中在 skill 層，修改前先出帶規則編號的規劃等待確認，`gh repo edit` 需同意才執行，不做任何 git 寫入。
+- **依 surface 分流 R1–R23** — 分析器把程式碼類型與可部署 web surface 分開盤點，無網站的函式庫／CLI 只處理套件登錄頁、GitHub repo 與實體一致性，不虛構頁面優化。
+- **線上爬取與實測數據** — 爬取部署站的 sitemap、導向、404 探測、git 歷史推出的舊網址與站內連結圖，搭配 Search Console、GA4 與 CrUX 標出保護頁，該頁距上次推送未滿 28 天或遇 core update 不判成效。
+- **逐頁報告與每日批次** — 適合每天更新的網站每天執行：每個網頁各有一份報告，依網域集中在 skill 層，每次只在當日額度內推送最合適的頁面，修改前先出帶規則編號的規劃等待確認，不做任何 git 寫入。
 
 ## 架構
 
@@ -50,10 +50,11 @@ graph TB
     Skill --> Analyze[analyze_seo.py<br/>原始碼盤點]
     Skill --> Crawl[crawl_site.py<br/>線上爬取]
     Research --> Trends[trends.py<br/>關鍵字熱度]
-    Analyze --> Rules[optimization_rules.md<br/>R1–R21 路由]
+    Analyze --> Rules[optimization_rules.md<br/>R1–R23 路由]
     Crawl --> Rules
     Trends --> Rules
-    Rules --> Plan[規劃檔<br/>等待確認]
+    Rules --> Reports[頁面報告<br/>每頁一份]
+    Reports --> Plan[規劃 + 今日批次<br/>等待確認]
     Plan --> Apply[套用 + 執行結果]
 ```
 

@@ -1,6 +1,6 @@
 # seo-optimize - 아키텍처
 
-최종 업데이트: 2026-12-07
+최종 업데이트: 2026-12-30
 
 > [README](./README.ko.md)로 돌아가기
 
@@ -19,14 +19,17 @@ graph TB
     Skill --> Ask[AskUserQuestion<br/>키워드 / 지역성 / AI 사용]
     Ask --> Store[(.doc/domain/<br/>config / research / analysis)]
     Data --> Store
-    Analyze --> Rules[optimization_rules.md<br/>라우팅 + R1–R21]
+    Analyze --> Rules[optimization_rules.md<br/>라우팅 + R1–R23]
     Crawl --> Rules
     Store --> Rules
     Research --> Rules
-    Rules --> Plan[plan/ts.md]
+    Rules --> Reports[pages/slug.md<br/>페이지당 리포트 1개]
+    Reports --> Batch[일일 배치<br/>R23 한도와 순서]
+    Batch --> Plan[plan/ts.md]
     Plan --> Gate{사용자 확인}
     Gate -->|확인됨| Apply[파일 변경 적용]
     Apply --> Applied[applied/ts.md]
+    Applied -->|pages/slug.md 상태와 last_pushed| Reports
 ```
 
 ## Module: 리서치 프로토콜
@@ -36,7 +39,7 @@ Phase A는 최근 6개월간의 SEO / AEO / GEO 현황을 수집하고 표준을
 ```mermaid
 graph TB
     subgraph PhaseA[Phase A: Step 1]
-        Cache{research/에 3일 이내 리포트 존재} -->|예| Reuse[리포트 재사용]
+        Cache{research/에 24시간 이내 생성된 리포트 존재} -->|예| Reuse[리포트 재사용]
         Cache -->|아니오| A1[A-1 12개 병렬 쿼리]
         Cache -->|아니오| A2[A-2 5개 1차 출처 라이브 수집]
         Cache -->|아니오| A5[A-5 표준 추적<br/>IANA / IETF / llmstxt / MCP / auth.md]
@@ -187,7 +190,7 @@ graph TB
         In[분석 결과] --> HasWeb{web_surfaces 비어 있지 않음}
         In --> IsPkg{code_type이 library / cli}
         In --> IsGH{github.com 원격 저장소}
-        HasWeb -->|예| Page[R1–R7 페이지 레이어 및 크롤러 지시문<br/>R11–R16 HTML / 색인 / AI 선호도 / favicon / 리디렉션 / 범위<br/>R19–R21 CWV / 링크 / 에이전트 탐색]
+        HasWeb -->|예| Page[R1–R7 페이지 레이어 및 크롤러 지시문<br/>R11–R16 HTML / 색인 / AI 선호도 / favicon / 리디렉션 / 범위<br/>R19–R23 CWV / 링크 / 에이전트 탐색 / 접근성 / 업데이트 빈도]
         HasWeb -->|예 및 GSC 읽기 가능| GSC[R17 쿼리 소유권<br/>R18 색인 상태]
         IsPkg -->|예| Pkg[R8 레지스트리 페이지]
         IsGH -->|예| GH[R9 저장소 description / topics / homepage]
@@ -202,6 +205,26 @@ graph TB
     Severity --> Plan[plan/ts.md]
 ```
 
+## Module: 일일 배치
+
+페이지마다 리포트를 두고 실행할 때마다 가장 적합한 페이지만 반영하므로, 매일 업데이트되는 사이트에서도 많은 비율의 페이지가 한꺼번에 바뀌지 않습니다.
+
+```mermaid
+graph TB
+    subgraph Daily[R23 일일 배치]
+        Reports[pages/slug.md<br/>반영 대기] --> Eligible{관찰 중 또는 사용자 결정 필요}
+        Eligible -->|예| Wait[대기열에 유지]
+        Eligible -->|아니오| Rank[당일 업데이트 예정 → 심각도 → GSC 노출수]
+        Used[7일 이내 변경 또는 반영된 URL] --> Quota[일일 한도<br/>7일 합계 30% 미만 유지]
+        Rank --> Pick[일일 배치]
+        Quota --> Pick
+        Urgent[Critical / 콘텐츠 오류 / 보안 / 호환성 깨지는 변경] -->|한도 미적용| Pick
+    end
+    Pick --> Plan[plan/ts.md]
+    Plan -->|확인 후 적용| Observe[28일간 관찰]
+    Observe --> Reports
+```
+
 ## Module: 도메인 저장소
 
 한 도메인에 속하는 정보는 `{skill_dir}/.doc/{domain}/`에 저장되며, 공용 규칙 파일에는 프로젝트별 결정을 기록하지 않습니다.
@@ -214,6 +237,7 @@ graph TB
         subgraph Domain[도메인 폴더]
             Config[config.json<br/>키워드 / 경쟁사 / one_liner / decisions]
             Digest[research/date.md<br/>Phase B / C]
+            PageReports[pages/slug.md<br/>페이지 리포트 / 상태 / last_pushed]
             Plans[plan/ts.md]
             Applied[applied/ts.md]
             Analysis[analysis/<br/>gsc / ga4 / cwv / inspect / legacy]
@@ -221,7 +245,8 @@ graph TB
     end
     Plans -->|이전 결론| Step2[Step 2 재확인]
     Applied -->|미적용 / 수동 후속 필요| Step2
-    Config -->|last_optimized| Window{28일 이상 경과}
+    PageReports -->|반영 대기 페이지| Plans
+    PageReports -->|last_pushed| Window{28일 이상 경과}
     Window -->|예| Compare[전후 동일 기간 비교]
     Window -->|아니오| Hold[관찰 기간 부족, 판정 보류]
     Author --> R10[R10 Person sameAs]
@@ -241,7 +266,7 @@ sequenceDiagram
     participant D as .doc/domain
     participant P as 프로젝트 파일
     U->>S: /seo-optimize [PATH] [--plan] [--reset]
-    S->>R: Phase A (또는 3일 이내 리포트 재사용)
+    S->>R: Phase A (또는 24시간 이내 생성된 리포트 재사용)
     R-->>S: research/date.md (필요 시 knowledge_anchors.md 갱신)
     S->>D: 이전 plan / applied / config 읽기
     S->>A: PROJECT_PATH 목록화
@@ -262,6 +287,8 @@ sequenceDiagram
         S->>D: config.json 기록
     end
     S->>R: Phase C 맞춤 리서치
+    S->>D: 모든 페이지의 pages/slug.md
+    S->>S: R23에 따라 일일 배치 선정
     S->>D: plan/ts.md (last_analyzed 갱신)
     S->>U: 계획 요약 제시
     alt --plan
@@ -270,6 +297,7 @@ sequenceDiagram
         S->>P: 항목별 적용 (git 쓰기 없음)
         S->>U: gh repo edit 전 확인
         S->>D: applied/ts.md (적용 사항 있을 때만 last_optimized 갱신)
+        S->>D: pages/slug.md (반영된 페이지를 관찰 중으로 바꾸고 last_pushed 기록)
         S-->>U: 결과 + 새로 발견된 규칙
     end
 ```
@@ -288,7 +316,9 @@ stateDiagram-v2
     Recheck --> Design: 사용자가 용어 변경
     Recheck --> TargetedResearch: 필터 통과
     LoadConfig --> TargetedResearch
-    TargetedResearch --> Plan
+    TargetedResearch --> PageReports
+    PageReports --> DailyBatch: 한도 내에서 반영 대기 페이지를 순서대로 선정
+    DailyBatch --> Plan
     Plan --> [*]: --plan
     Plan --> AwaitConfirm
     AwaitConfirm --> Apply: 사용자 확인

@@ -1,6 +1,6 @@
 # seo-optimize - 架構
 
-最後更新：2026-12-07
+最後更新：2026-12-30
 
 > 返回 [README](./README.zh.md)
 
@@ -19,14 +19,17 @@ graph TB
     Skill --> Ask[AskUserQuestion<br/>關鍵字 / 在地性 / AI 使用]
     Ask --> Store[(.doc/網域/<br/>config / research / analysis)]
     Data --> Store
-    Analyze --> Rules[optimization_rules.md<br/>路由 + R1–R21]
+    Analyze --> Rules[optimization_rules.md<br/>路由 + R1–R23]
     Crawl --> Rules
     Store --> Rules
     Research --> Rules
-    Rules --> Plan[plan/ts.md]
+    Rules --> Reports[pages/slug.md<br/>每頁一份報告]
+    Reports --> Batch[今日批次<br/>R23 額度與順序]
+    Batch --> Plan[plan/ts.md]
     Plan --> Gate{使用者確認}
     Gate -->|確認| Apply[套用檔案變更]
     Apply --> Applied[applied/ts.md]
+    Applied -->|pages/slug.md 狀態與 last_pushed| Reports
 ```
 
 ## Module: 研究協定
@@ -36,7 +39,7 @@ Phase A 取得近半年的 SEO／AEO／GEO 現況並追蹤標準狀態；Phase B
 ```mermaid
 graph TB
     subgraph PhaseA[Phase A：Step 1]
-        Cache{research/ 有 3 日內報告} -->|是| Reuse[沿用報告]
+        Cache{research/ 有 24 小時內建立的報告} -->|是| Reuse[沿用報告]
         Cache -->|否| A1[A-1 十二組查詢並行]
         Cache -->|否| A2[A-2 五個一手來源實抓]
         Cache -->|否| A5[A-5 標準與提案追蹤<br/>IANA / IETF / llmstxt / MCP / auth.md]
@@ -187,7 +190,7 @@ graph TB
         In[分析結果] --> HasWeb{web_surfaces 非空}
         In --> IsPkg{code_type 為 library / cli}
         In --> IsGH{remote 為 github.com}
-        HasWeb -->|是| Page[R1–R7 頁面層與爬蟲指令<br/>R11–R16 HTML / 索引 / AI 偏好 / favicon / 導向 / 範圍<br/>R19–R21 CWV / 連結 / agent 探索]
+        HasWeb -->|是| Page[R1–R7 頁面層與爬蟲指令<br/>R11–R16 HTML / 索引 / AI 偏好 / favicon / 導向 / 範圍<br/>R19–R23 CWV / 連結 / agent 探索 / 可存取性 / 更新頻率]
         HasWeb -->|是且 GSC 可讀| GSC[R17 查詢承接<br/>R18 索引狀態]
         IsPkg -->|是| Pkg[R8 套件登錄頁]
         IsGH -->|是| GH[R9 repo description / topics / homepage]
@@ -202,6 +205,26 @@ graph TB
     Severity --> Plan[plan/ts.md]
 ```
 
+## Module: 每日批次
+
+每個網頁各有一份報告，每次執行只推送最合適的頁面，讓每天更新的網站不會一次變動大比例頁面。
+
+```mermaid
+graph TB
+    subgraph Daily[R23 每日批次]
+        Reports[pages/slug.md<br/>待推送] --> Eligible{觀察中或待使用者決策}
+        Eligible -->|是| Wait[留在佇列]
+        Eligible -->|否| Rank[今日本來就要更新 → 嚴重度 → GSC 曝光]
+        Used[7 天內變動或推送的 URL] --> Quota[今日額度<br/>7 日合計低於 30%]
+        Rank --> Pick[今日批次]
+        Quota --> Pick
+        Urgent[Critical / 內容錯誤 / 安全性 / 破壞性變更] -->|不受額度限制| Pick
+    end
+    Pick --> Plan[plan/ts.md]
+    Plan -->|確認並套用| Observe[觀察 28 天]
+    Observe --> Reports
+```
+
 ## Module: 網域資料夾
 
 只屬於單一網域的資訊集中在 `{skill_dir}/.doc/{網域}/`，通用規則檔不寫個別專案的決策。
@@ -214,6 +237,7 @@ graph TB
         subgraph Domain[網域資料夾]
             Config[config.json<br/>關鍵字 / 競品 / one_liner / decisions]
             Digest[research/date.md<br/>Phase B / C]
+            PageReports[pages/slug.md<br/>頁面報告 / 狀態 / last_pushed]
             Plans[plan/ts.md]
             Applied[applied/ts.md]
             Analysis[analysis/<br/>gsc / ga4 / cwv / inspect / legacy]
@@ -221,7 +245,8 @@ graph TB
     end
     Plans -->|上次結論| Step2[Step 2 重驗]
     Applied -->|未套用 / 需人工後續| Step2
-    Config -->|last_optimized| Window{距今 ≥ 28 天}
+    PageReports -->|待推送頁面| Plans
+    PageReports -->|last_pushed| Window{距今 ≥ 28 天}
     Window -->|是| Compare[前後同長度區間比較]
     Window -->|否| Hold[觀察期不足，不判成效]
     Author --> R10[R10 Person sameAs]
@@ -241,7 +266,7 @@ sequenceDiagram
     participant D as .doc/網域
     participant P as 專案檔案
     U->>S: /seo-optimize [PATH] [--plan] [--reset]
-    S->>R: Phase A（或沿用 3 日內報告）
+    S->>R: Phase A（或沿用 24 小時內建立的報告）
     R-->>S: research/date.md（必要時更新 knowledge_anchors.md）
     S->>D: 讀上次 plan / applied / config
     S->>A: 盤點 PROJECT_PATH
@@ -262,6 +287,8 @@ sequenceDiagram
         S->>D: 寫入 config.json
     end
     S->>R: Phase C 補研究
+    S->>D: 每個網頁的 pages/slug.md
+    S->>S: 依 R23 挑出今日批次
     S->>D: plan/ts.md（更新 last_analyzed）
     S->>U: 呈現規劃摘要
     alt --plan
@@ -270,6 +297,7 @@ sequenceDiagram
         S->>P: 逐項套用（不執行 git 寫入）
         S->>U: gh repo edit 指令詢問
         S->>D: applied/ts.md（有套用才更新 last_optimized）
+        S->>D: pages/slug.md（已推送頁面改為觀察中並記 last_pushed）
         S-->>U: 執行結果 + 本次發現的新規範
     end
 ```
@@ -288,7 +316,9 @@ stateDiagram-v2
     Recheck --> Design: 使用者改詞
     Recheck --> TargetedResearch: 通過篩選
     LoadConfig --> TargetedResearch
-    TargetedResearch --> Plan
+    TargetedResearch --> PageReports
+    PageReports --> DailyBatch: 額度內依序挑選待推送頁面
+    DailyBatch --> Plan
     Plan --> [*]: --plan
     Plan --> AwaitConfirm
     AwaitConfirm --> Apply: 使用者確認

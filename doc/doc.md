@@ -1,6 +1,6 @@
 # seo-optimize - Documentation
 
-Last updated: 2026-12-07
+Last updated: 2026-12-30
 
 > Back to [README](../README.md)
 
@@ -44,10 +44,11 @@ All output lives in the skill-level `{skill_dir}/.doc/`, one folder per domain, 
 ```
 {skill_dir}/.doc/
 ├── author.json                     # author names and same_as, shared across domains
-├── research/{yyyy-MM-dd}.md        # Phase A report, reused within 3 days
+├── research/{yyyy-MM-dd}.md        # Phase A report, reused within 24 hours of creation
 └── {domain}/
     ├── config.json                 # keywords, competitors, one_liner, decisions, last_analyzed / last_optimized
     ├── research/{yyyy-MM-dd}.md    # Phase B / C digest
+    ├── pages/{slug}.md             # one report per page: status, pending fixes, push log
     ├── plan/{yyyy-MM-dd_HH-mm}.md
     ├── applied/{yyyy-MM-dd_HH-mm}.md
     └── analysis/                   # GSC / GA4 / CWV / URL Inspection summaries and legacy URL lists
@@ -113,7 +114,7 @@ Step 3 designs keywords from competitors and heat, asks, then writes this file; 
 | `decisions` | User or caller instruction | Settled site decisions; Step 3 skips them and plans never conflict with them |
 | `one_liner` | Step 4 via R9 | Single source for the README description, GitHub repo description, and topics |
 | `ai_usage` | Prompt (R13) | Allow or deny for AI training, AI live input, and search use |
-| `last_analyzed` / `last_optimized` | Step 4 / Step 6 | Drive the 28-day observation window and cross-domain review |
+| `last_analyzed` / `last_optimized` | Step 4 / Step 6 | Drive cross-domain review; the 28-day observation window is counted per page from `last_pushed` in `pages/{slug}.md` |
 
 ### Fixed Defaults (Never Asked)
 
@@ -130,7 +131,7 @@ Step 3 designs keywords from competitors and heat, asks, then writes this file; 
 /seo-optimize
 ```
 
-Runs the full flow on the current directory: research → analyze → competitors → keyword design → heat recheck → targeted research → plan → confirm → apply → verify.
+Runs the full flow on the current directory: research → analyze → competitors → keyword design → heat recheck → targeted research → page reports → daily batch → plan → confirm → apply → verify.
 
 ### Plan Only
 
@@ -138,7 +139,7 @@ Runs the full flow on the current directory: research → analyze → competitor
 /seo-optimize --plan
 ```
 
-Stops at Step 4 and writes `{skill_dir}/.doc/{domain}/plan/{yyyy-MM-dd_HH-mm}.md` without touching project files.
+Stops at Step 4 and writes `{skill_dir}/.doc/{domain}/plan/{yyyy-MM-dd_HH-mm}.md` plus the page reports in `pages/`, without touching project files.
 
 ### Target a Project and Reset
 
@@ -154,7 +155,7 @@ Clears the domain's `config.json`, reruns Phase B, and redesigns keywords; exist
 /seo-optimize /path/to/project
 ```
 
-Step 2 detection, not the caller, sets the scope: an `origin` on `github.com` always checks R9; non-empty `web_surfaces` checks the page layer and crawler directives; `code_type` of `library` / `cli` checks R8 and R10. Files the caller says it generates are checked but never edited, and fixes are marked "handed to caller".
+Step 2 detection, not the caller, sets the scope: an `origin` on `github.com` always checks R9; non-empty `web_surfaces` checks the page layer and crawler directives; `code_type` of `library` / `cli` checks R8 and R10. Files the caller says it generates are checked but never edited, and fixes are marked "handed to caller". The caller likewise applies only the daily batch and site-wide items in the plan.
 
 ### Run the Analyzer Manually
 
@@ -218,15 +219,15 @@ Each batch holds up to 4 terms plus the anchor, and batches are rescaled through
 
 | Step | Name | Output / Behavior |
 |------|------|-------------------|
-| 1 | Research | Reuses a report from the last 3 days; otherwise Phase A: A-1 twelve queries, A-2 five live-fetched primary sources, A-5 standards tracking; rewrites `knowledge_anchors.md` when needed |
+| 1 | Research | Reuses a report created in the last 24 hours; otherwise Phase A: A-1 twelve queries, A-2 five live-fetched primary sources, A-5 standards tracking; rewrites `knowledge_anchors.md` when needed |
 | 2 | Analyze | Reads the last plan / applied; `analyze_seo.py` inventory; with a deployed domain, `crawl_site.py`, PageSpeed Insights, and GSC / URL Inspection / GA4; studies the target and checks it against the Step 1 report |
 | 2.5 | Competitors | Phase B: B-1 first page, B-2 GitHub high-star repos, B-3 Hacker News, B-4 competitor terms, B-5 heat |
 | 3 | Design | Designs candidates from heat × competitor overlap × source capability; asks keywords, locality, AI usage |
 | 3.2 | Recheck | Re-measures phrases headed for title / description / H1 and lets the user filter them |
 | 3.5 | Targeted research | Phase C: extra queries by locality and target engine |
-| 4 | Plan | Matches `CHANGELOG.md` breaking changes and R1–R21, writes the plan, presents it, and waits for confirmation |
-| 5 | Apply | Applies only listed, non-rejected items |
-| 6 | Verify | Writes the applied report and self-check list; the response ends with "newly found rules" |
+| 4 | Plan | Matches `CHANGELOG.md` breaking changes and R1–R23, creates or updates one report per page, picks the daily batch, writes the plan, presents it, and waits for confirmation |
+| 5 | Apply | Applies only listed, non-rejected items, limited to daily-batch pages and site-wide items |
+| 6 | Verify | Writes the applied report and self-check list; marks pushed pages as observing; the response ends with "newly found rules" |
 
 ### Research Source Tiers
 
@@ -282,7 +283,7 @@ Title and description length is display width: CJK and full-width characters cou
 
 | Situation | Active Rules |
 |-----------|--------------|
-| Non-empty `web_surfaces` | R1–R7, R10–R21 |
+| Non-empty `web_surfaces` | R1–R7, R10–R23 |
 | `code_type` is `library` or `cli` | R8, R10 |
 | `git remote` on `github.com` | R9, regardless of `code_type` or web surface |
 | Both hold | All, with consistent descriptions and keywords on both sides |
@@ -313,6 +314,21 @@ Title and description length is display width: CJK and full-width characters cou
 | R19 | Core Web Vitals and mobile | CrUX LCP / INP / CLS p75 above thresholds, missing viewport |
 | R20 | Internal links | Broken links, orphans, deep pages, links to redirects, generic anchors |
 | R21 | Agent discovery | Link header, API Catalog, auth.md pointing to missing resources or mismatching the real API / OAuth |
+| R22 | Agent accessibility | Buttons, links, or images without a name |
+| R23 | Update scope and pace | Version strings shared site-wide, per-version page copies, 30%+ of URLs with `lastmod` in the last 7 days, HTML without `ETag`; the daily batch applies on every run |
+
+### Daily Batch
+
+| Item | Rule |
+|------|------|
+| 7-day cap | `max(1, ceil(N × 0.3) − 1)`, where N is the number of sitemap URLs on the host |
+| Daily quota | `min(ceil(cap ÷ 7), cap − URLs changed or pushed in the last 7 days)`, never below 0 |
+| Order | Pages already changing today → higher severity → higher GSC impressions |
+| Skipped | Pages pushed less than 28 days ago, awaiting a user decision, or removed |
+| Exempt | Critical items, wrong content, security, breaking changes |
+| Dates | Only batch pages whose visible text changed get a new date, `lastmod`, and IndexNow submission |
+
+**Traffic cooldown risk:** changing `lastmod` and page dates across many pages in a short time may cool down site traffic. This is a user observation, not a documented Google rule; Google only states that rankings may fluctuate while significant changes are recrawled and that `lastmod` is used only when verifiably accurate. The 30% threshold and the quota are defined by this skill.
 
 ### Crawler Classes
 
@@ -357,6 +373,7 @@ Items tied to obsolete parameters always go in an "obsolete parameters" section 
 | Item | Behavior |
 |------|----------|
 | Changes outside the plan | Never |
+| Pages outside the daily batch | Content, dates, and `lastmod` stay unchanged; fixes stay in the page report |
 | Items marked "needs user decision" | Untouched until answered |
 | `gh repo edit` | Asked through `AskUserQuestion` with the full command; runs only on consent and is verified with `gh repo view` |
 | Build artifacts | Not edited directly; fix the source and rebuild |

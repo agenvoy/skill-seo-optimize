@@ -1,6 +1,6 @@
 # seo-optimize - 문서
 
-최종 업데이트: 2026-12-07
+최종 업데이트: 2026-12-30
 
 > [README](./README.ko.md)로 돌아가기
 
@@ -44,10 +44,11 @@ python3 <skills-dir>/seo-optimize/scripts/analyze_seo.py . > /dev/null && echo o
 ```
 {skill_dir}/.doc/
 ├── author.json                     # 저자 이름 및 same_as, 도메인 간 공유
-├── research/{yyyy-MM-dd}.md        # Phase A 리포트, 3일 이내 재사용
+├── research/{yyyy-MM-dd}.md        # Phase A 리포트, 생성 후 24시간 이내 재사용
 └── {domain}/
     ├── config.json                 # 키워드, 경쟁사, one_liner, decisions, last_analyzed / last_optimized
     ├── research/{yyyy-MM-dd}.md    # Phase B / C 다이제스트
+    ├── pages/{slug}.md             # 페이지당 1개: 상태, 수정 대기 항목, 반영 기록
     ├── plan/{yyyy-MM-dd_HH-mm}.md
     ├── applied/{yyyy-MM-dd_HH-mm}.md
     └── analysis/                   # GSC / GA4 / CWV / URL Inspection 요약 및 레거시 URL 목록
@@ -113,7 +114,7 @@ Step 3에서 경쟁사와 히트를 바탕으로 키워드를 설계하고 질�
 | `decisions` | 사용자 또는 호출자 지시 | 확정된 사이트 결정 사항. Step 3은 이를 건너뛰며 계획도 이와 충돌하지 않음 |
 | `one_liner` | Step 4 (R9 경유) | README 요약문, GitHub 저장소 description, topics의 단일 출처 |
 | `ai_usage` | 프롬프트 (R13) | AI 학습, AI 실시간 입력, 검색 사용 허용 또는 거부 |
-| `last_analyzed` / `last_optimized` | Step 4 / Step 6 | 28일 관찰 기간 및 도메인 간 리뷰 기준 |
+| `last_analyzed` / `last_optimized` | Step 4 / Step 6 | 도메인 간 리뷰 기준. 28일 관찰 기간은 `pages/{slug}.md`의 `last_pushed`부터 페이지별로 계산 |
 
 ### 고정 기본값 (질문하지 않음)
 
@@ -130,7 +131,7 @@ Step 3에서 경쟁사와 히트를 바탕으로 키워드를 설계하고 질�
 /seo-optimize
 ```
 
-현재 디렉터리에 대해 전체 흐름을 실행합니다: 리서치 → 분석 → 경쟁사 → 키워드 설계 → 히트 재확인 → 맞춤 리서치 → 계획 → 확인 → 적용 → 검증.
+현재 디렉터리에 대해 전체 흐름을 실행합니다: 리서치 → 분석 → 경쟁사 → 키워드 설계 → 히트 재확인 → 맞춤 리서치 → 페이지 리포트 → 일일 배치 → 계획 → 확인 → 적용 → 검증.
 
 ### 계획만 생성
 
@@ -138,7 +139,7 @@ Step 3에서 경쟁사와 히트를 바탕으로 키워드를 설계하고 질�
 /seo-optimize --plan
 ```
 
-Step 4에서 중지하고 프로젝트 파일을 건드리지 않은 채 `{skill_dir}/.doc/{domain}/plan/{yyyy-MM-dd_HH-mm}.md`를 작성합니다.
+Step 4에서 중지하고 프로젝트 파일을 건드리지 않은 채 `{skill_dir}/.doc/{domain}/plan/{yyyy-MM-dd_HH-mm}.md`와 `pages/`의 페이지 리포트를 작성합니다.
 
 ### 프로젝트 지정 및 초기화
 
@@ -154,7 +155,7 @@ Step 4에서 중지하고 프로젝트 파일을 건드리지 않은 채 `{skill
 /seo-optimize /path/to/project
 ```
 
-호출자가 아니라 Step 2 탐지 결과가 범위를 결정합니다. `github.com`의 `origin`은 항상 R9을 검사하고, 비어 있지 않은 `web_surfaces`는 페이지 레이어와 크롤러 지시문을 검사하며, `library` / `cli`의 `code_type`은 R8과 R10을 검사합니다. 호출자가 직접 생성한다고 밝힌 파일은 검사만 하고 수정하지 않으며 수정 항목은 "호출자에게 전달"로 표시합니다.
+호출자가 아니라 Step 2 탐지 결과가 범위를 결정합니다. `github.com`의 `origin`은 항상 R9을 검사하고, 비어 있지 않은 `web_surfaces`는 페이지 레이어와 크롤러 지시문을 검사하며, `library` / `cli`의 `code_type`은 R8과 R10을 검사합니다. 호출자가 직접 생성한다고 밝힌 파일은 검사만 하고 수정하지 않으며 수정 항목은 "호출자에게 전달"로 표시합니다. 호출자도 계획의 일일 배치와 사이트 전체 항목만 적용합니다.
 
 ### 분석기 수동 실행
 
@@ -218,15 +219,15 @@ python3 -I <skills-dir>/seo-optimize/scripts/trends.py \
 
 | Step | 이름 | 출력 / 동작 |
 |------|------|-------------|
-| 1 | 리서치 | 최근 3일 이내 리포트 재사용, 없으면 Phase A: A-1 12개 쿼리, A-2 5개 1차 출처 라이브 수집, A-5 표준 추적, 필요 시 `knowledge_anchors.md` 갱신 |
+| 1 | 리서치 | 24시간 이내 생성된 리포트 재사용, 없으면 Phase A: A-1 12개 쿼리, A-2 5개 1차 출처 라이브 수집, A-5 표준 추적, 필요 시 `knowledge_anchors.md` 갱신 |
 | 2 | 분석 | 이전 plan / applied 읽기, `analyze_seo.py` 목록화, 배포된 도메인이 있으면 `crawl_site.py`·PageSpeed Insights·GSC / URL Inspection / GA4 실행, 대상을 조사하고 Step 1 리포트와 대조 |
 | 2.5 | 경쟁사 | Phase B: B-1 첫 페이지, B-2 GitHub 고스타 저장소, B-3 Hacker News, B-4 경쟁사 용어, B-5 히트 |
 | 3 | 설계 | 히트 × 경쟁사 중복 × 소스 기능으로 후보 설계, 키워드·지역성·AI 사용 여부 질문 |
 | 3.2 | 재확인 | title / description / H1에 들어갈 문구 재측정 및 사용자 필터링 |
 | 3.5 | 맞춤 리서치 | Phase C: 지역성 및 대상 엔진별 추가 쿼리 |
-| 4 | 계획 | `CHANGELOG.md` 호환성 깨지는 변경 및 R1–R21 대조, 계획 작성 및 제시 후 확인 대기 |
-| 5 | 적용 | 목록에 있고 거부되지 않은 항목만 적용 |
-| 6 | 검증 | applied 리포트 및 자가 점검 목록 작성, 응답 끝은 "새로 발견된 규칙" 표 |
+| 4 | 계획 | `CHANGELOG.md` 호환성 깨지는 변경 및 R1–R23 대조, 페이지별 리포트 생성 또는 갱신, 일일 배치 선정, 계획 작성 및 제시 후 확인 대기 |
+| 5 | 적용 | 목록에 있고 거부되지 않은 항목만 일일 배치 페이지와 사이트 전체 항목에 한해 적용 |
+| 6 | 검증 | applied 리포트 및 자가 점검 목록 작성, 반영된 페이지를 관찰 중으로 변경, 응답 끝은 "새로 발견된 규칙" 표 |
 
 ### 리서치 출처 등급
 
@@ -282,7 +283,7 @@ title과 description 길이는 표시 너비(CJK 및 전각 문자는 2, 기타�
 
 | 상황 | 활성 규칙 |
 |------|-----------|
-| 비어 있지 않은 `web_surfaces` | R1–R7, R10–R21 |
+| 비어 있지 않은 `web_surfaces` | R1–R7, R10–R23 |
 | `code_type`이 `library` 또는 `cli` | R8, R10 |
 | `git remote`가 `github.com` | `code_type`이나 웹 서피스 유무와 무관하게 R9 |
 | 둘 다 해당 | 모두 적용 (양쪽의 설명과 키워드를 일관되게 유지) |
@@ -313,6 +314,21 @@ title과 description 길이는 표시 너비(CJK 및 전각 문자는 2, 기타�
 | R19 | Core Web Vitals 및 모바일 | CrUX LCP / INP / CLS p75 임계값 초과, viewport 누락 |
 | R20 | 내부 링크 | 깨진 링크, 고립 페이지, 깊은 페이지, 리디렉션 링크, 일반 앵커 |
 | R21 | 에이전트 탐색 | 존재하지 않는 리소스를 가리키거나 실제 API / OAuth와 불일치하는 Link 헤더, API Catalog, auth.md |
+| R22 | 에이전트 접근성 | 이름이 없는 버튼, 링크, 이미지 |
+| R23 | 업데이트 범위와 빈도 | 사이트 전체가 공유하는 버전 문자열, 버전별 복제 페이지, 최근 7일 `lastmod`인 URL이 30% 이상, `ETag` 없는 HTML. 일일 배치는 매 실행마다 적용 |
+
+### 일일 배치
+
+| 항목 | 규칙 |
+|------|------|
+| 7일 상한 | `max(1, ceil(N × 0.3) − 1)`, N은 sitemap 내 해당 호스트의 URL 수 |
+| 일일 한도 | `min(ceil(7일 상한 ÷ 7), 7일 상한 − 최근 7일간 변경 또는 반영된 URL 수)`, 최솟값 0 |
+| 선정 순서 | 당일 업데이트 예정 페이지 → 심각도가 높은 페이지 → GSC 노출수가 많은 페이지 |
+| 제외 | 반영 후 28일 미만, 사용자 결정 필요, 삭제된 페이지 |
+| 한도 예외 | Critical 항목, 콘텐츠 오류, 보안, 호환성 깨지는 변경 |
+| 날짜 | 배치 중 보이는 본문이 바뀐 페이지만 날짜와 `lastmod`를 갱신하고 IndexNow에 제출 |
+
+**트래픽 냉각 위험:** 짧은 기간에 많은 페이지의 `lastmod`와 날짜를 바꾸면 사이트 전체 트래픽이 한동안 식을 수 있습니다. 이는 사용자의 관찰이며 Google이 명시한 규칙이 아닙니다. Google은 큰 변경을 다시 크롤링하는 동안 순위가 변동할 수 있다는 점과 `lastmod`는 정확성이 검증될 때만 사용한다는 점만 밝히고 있습니다. 30% 기준과 일일 한도는 이 스킬이 자체적으로 정한 값입니다.
 
 ### 크롤러 분류
 
@@ -357,6 +373,7 @@ title과 description 길이는 표시 너비(CJK 및 전각 문자는 2, 기타�
 | 항목 | 동작 |
 |------|------|
 | 계획 외 변경 | 절대 불가 |
+| 일일 배치 외 페이지 | 콘텐츠, 날짜, `lastmod`를 바꾸지 않고 수정 항목은 페이지 리포트에 유지 |
 | "사용자 결정 필요" 표시 항목 | 응답 전까지 손대지 않음 |
 | `gh repo edit` | `AskUserQuestion`으로 전체 명령을 제시해 질문, 동의 시에만 실행 후 `gh repo view`로 검증 |
 | 빌드 산출물 | 직접 수정하지 않고 소스를 고쳐 재빌드 |

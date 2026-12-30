@@ -1,6 +1,6 @@
 # seo-optimize - 技術文件
 
-最後更新：2026-12-07
+最後更新：2026-12-30
 
 > 返回 [README](./README.zh.md)
 
@@ -44,10 +44,11 @@ python3 <skills-dir>/seo-optimize/scripts/analyze_seo.py . > /dev/null && echo o
 ```
 {skill_dir}/.doc/
 ├── author.json                     # 作者名稱與 same_as，跨網域共用
-├── research/{yyyy-MM-dd}.md        # Phase A 報告，3 日內沿用
+├── research/{yyyy-MM-dd}.md        # Phase A 報告，建立後 24 小時內沿用
 └── {網域}/
     ├── config.json                 # 關鍵字、競品、one_liner、decisions、last_analyzed／last_optimized
     ├── research/{yyyy-MM-dd}.md    # Phase B／C digest
+    ├── pages/{slug}.md             # 每個網頁一份：狀態、待修項目、推送紀錄
     ├── plan/{yyyy-MM-dd_HH-mm}.md
     ├── applied/{yyyy-MM-dd_HH-mm}.md
     └── analysis/                   # GSC／GA4／CWV／URL Inspection 摘要與舊網址清單
@@ -113,7 +114,7 @@ Step 3 依競品與熱度設計關鍵字並詢問後寫入；後續執行載入�
 | `decisions` | 使用者或呼叫方指示 | 已定案的站台決策，Step 3 不重問、規劃不提出衝突項 |
 | `one_liner` | Step 4 依 R9 設計 | README 簡短描述、GitHub repo description 與 topics 的單一來源 |
 | `ai_usage` | 詢問（R13） | AI 訓練、AI 即時輸入、搜尋使用三類的允許與否 |
-| `last_analyzed`／`last_optimized` | Step 4／Step 6 | 判斷 28 天觀察期與跨網域 review |
+| `last_analyzed`／`last_optimized` | Step 4／Step 6 | 供跨網域 review；28 天觀察期依 `pages/{slug}.md` 的 `last_pushed` 逐頁計算 |
 
 ### 固定預設（不再詢問）
 
@@ -130,7 +131,7 @@ Step 3 依競品與熱度設計關鍵字並詢問後寫入；後續執行載入�
 /seo-optimize
 ```
 
-對當前目錄跑完整流程：研究 → 分析 → 競品 → 設計關鍵字 → 熱度複查 → 補研究 → 規劃 → 確認 → 套用 → 驗證。
+對當前目錄跑完整流程：研究 → 分析 → 競品 → 設計關鍵字 → 熱度複查 → 補研究 → 頁面報告 → 今日批次 → 規劃 → 確認 → 套用 → 驗證。
 
 ### 只產出規劃
 
@@ -138,7 +139,7 @@ Step 3 依競品與熱度設計關鍵字並詢問後寫入；後續執行載入�
 /seo-optimize --plan
 ```
 
-流程止於 Step 4，產出 `{skill_dir}/.doc/{網域}/plan/{yyyy-MM-dd_HH-mm}.md`，不修改任何專案檔案。
+流程止於 Step 4，產出 `{skill_dir}/.doc/{網域}/plan/{yyyy-MM-dd_HH-mm}.md`與 `pages/` 下的頁面報告，不修改任何專案檔案。
 
 ### 指定專案並重設目標
 
@@ -154,7 +155,7 @@ Step 3 依競品與熱度設計關鍵字並詢問後寫入；後續執行載入�
 /seo-optimize /path/to/project
 ```
 
-檢查範圍由 Step 2 偵測決定，不由呼叫來源決定：`origin` 為 `github.com` 時必檢 R9；`web_surfaces` 非空時檢查頁面層與爬蟲指令；`code_type` 為 `library`／`cli` 時檢查 R8、R10。呼叫方指明由它產生的檔案只檢查不修改，修正項標「交由呼叫方」。
+檢查範圍由 Step 2 偵測決定，不由呼叫來源決定：`origin` 為 `github.com` 時必檢 R9；`web_surfaces` 非空時檢查頁面層與爬蟲指令；`code_type` 為 `library`／`cli` 時檢查 R8、R10。呼叫方指明由它產生的檔案只檢查不修改，修正項標「交由呼叫方」；呼叫方同樣只套用規劃的今日批次與全站項目。
 
 ### 手動執行分析器
 
@@ -218,15 +219,15 @@ python3 -I <skills-dir>/seo-optimize/scripts/trends.py \
 
 | Step | 名稱 | 產出／行為 |
 |------|------|-----------|
-| 1 | 研究 | 有 3 日內報告則沿用；否則 Phase A：A-1 十二組查詢、A-2 五個一手來源實抓、A-5 標準與提案追蹤；必要時就地更新 `knowledge_anchors.md` |
+| 1 | 研究 | 有 24 小時內建立的報告則沿用；否則 Phase A：A-1 十二組查詢、A-2 五個一手來源實抓、A-5 標準與提案追蹤；必要時就地更新 `knowledge_anchors.md` |
 | 2 | 分析 | 讀上次 plan／applied；`analyze_seo.py` 盤點；有部署網域則 `crawl_site.py`、PageSpeed Insights、GSC／URL Inspection／GA4；研究目標內容並對照 Step 1 報告找缺口 |
 | 2.5 | 競品 | Phase B：B-1 第一頁、B-2 GitHub 高星、B-3 Hacker News、B-4 競品用詞、B-5 熱度 |
 | 3 | 設計 | 依熱度 × 競品交集 × 原始碼能力設計候選，詢問關鍵字、在地性、AI 使用 |
 | 3.2 | 複查 | 要放進 title／description／H1 的詞組重量熱度，附表由使用者篩選 |
 | 3.5 | 補研究 | Phase C：依在地性與目標引擎追加查詢 |
-| 4 | 規劃 | 比對 `CHANGELOG.md` 破壞性變更與 R1–R21，產出 plan，呈現摘要並等待確認 |
-| 5 | 套用 | 只套用規劃中列出且未被否決的項目 |
-| 6 | 驗證 | 產出 applied 與自我檢查清單；回應最後列「本次發現的新規範」 |
+| 4 | 規劃 | 比對 `CHANGELOG.md` 破壞性變更與 R1–R23，每個網頁建立或更新一份報告，挑出今日批次，產出 plan，呈現摘要並等待確認 |
+| 5 | 套用 | 只套用規劃中列出且未被否決的項目，限今日批次頁面與全站項目 |
+| 6 | 驗證 | 產出 applied 與自我檢查清單；已推送頁面改為觀察中；回應最後列「本次發現的新規範」 |
 
 ### 研究來源分級
 
@@ -282,7 +283,7 @@ title／description 長度以顯示寬度計：CJK 與全形字元計 2、其餘
 
 | 情境 | 生效規則 |
 |------|----------|
-| `web_surfaces` 非空 | R1–R7、R10–R21 |
+| `web_surfaces` 非空 | R1–R7、R10–R23 |
 | `code_type` 為 `library` 或 `cli` | R8、R10 |
 | `git remote` 為 `github.com` | R9，不論 `code_type` 與有無 web surface |
 | 兩者皆成立 | 全部，且兩邊描述與關鍵字須一致 |
@@ -313,6 +314,21 @@ title／description 長度以顯示寬度計：CJK 與全形字元計 2、其餘
 | R19 | Core Web Vitals 與行動版 | CrUX LCP／INP／CLS 第 75 百分位超標、缺 viewport |
 | R20 | 站內連結結構 | 失效連結、孤立頁、過深、指向導向、泛用錨文字 |
 | R21 | Agent 探索資源 | Link header、API Catalog、auth.md 指向不存在或與實際 API／OAuth 不符 |
+| R22 | Agent 可存取性 | 按鈕、連結或圖片沒有名稱 |
+| R23 | 更新範圍與頻率 | 全站共用版本字串、版本複製頁、最近 7 天 `lastmod` 的 URL ≥ 30%、HTML 無 `ETag`；每日批次每次執行都套用 |
+
+### 每日批次
+
+| 項目 | 規則 |
+|------|------|
+| 7 日上限 | `max(1, ceil(N × 0.3) − 1)`，N 為 sitemap 內本 host 的 URL 數 |
+| 今日額度 | `min(ceil(上限 ÷ 7), 上限 − 7 天內變動或推送的 URL 數)`，最低為 0 |
+| 挑選順序 | 今日本來就要更新的頁面 → 嚴重度高者 → GSC 曝光高者 |
+| 不挑 | 推送未滿 28 天、待使用者決策、已移除的頁面 |
+| 不受限制 | Critical 項目、內容錯誤、安全性、破壞性變更 |
+| 日期 | 只有批次中可見正文有變的頁面更新日期、`lastmod` 並送出 IndexNow |
+
+**流量冷卻風險：** 短期內大量變動 `lastmod` 與頁面日期，可能讓全站流量冷卻一段時間。這是使用者觀察，不是 Google 明文規則；Google 只說明重大變更後重新爬取期間排名可能波動，且 `lastmod` 可驗證為真才採用。30% 門檻與每日額度由本 skill 自訂。
 
 ### Crawler 分類
 
@@ -357,6 +373,7 @@ title／description 長度以顯示寬度計：CJK 與全形字元計 2、其餘
 | 項目 | 行為 |
 |------|------|
 | 規劃外的修改 | 一律不做 |
+| 今日批次外的頁面 | 內容、日期與 `lastmod` 不變，待修項目留在頁面報告 |
 | 標為「需使用者決策」的項目 | 未獲答覆前不動 |
 | `gh repo edit` | 以 `AskUserQuestion` 附完整指令詢問，同意才執行並以 `gh repo view` 驗證 |
 | 建置產物 | 不直接改，改來源後重跑建置 |

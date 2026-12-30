@@ -2,10 +2,12 @@
 
 完整規範以 `SKILL.md` 與 `scripts/` 為準（＝最新規範）；本檔只用於快速定位先前執行本 skill 套用到專案的 SEO 變更（meta、JSON-LD、robots.txt、sitemap、`_headers`、llms.txt、建置腳本等）與最新規範的差異，命中即直接修改。
 
-最新改動：2026-12-21
+最新改動：2026-12-30
 
 ## 破壞性變更
 
+- 最新 plan 一次列出全站頁面的待執行項目、尚未套用完，且網域資料夾沒有 `pages/` → 未套用的頁面項目拆進各頁 `pages/{slug}.md`，之後依 R23「每日批次」分日推送；`last_pushed` 由 applied 中有記載的頁面回填，查不到的留空
+- 一般文件頁的 `<head>`／header／footer 含隨發版改變的版號或帶版本的資源檔名 → 只留首頁、更新紀錄與版本頁，資源改固定檔名；由產生器管理者列「交由呼叫方」（R23）
 - robots.txt 有 `Content-Usage:` 行 → 移除該行，aipref 偏好改只由 HTTP header `Content-Usage` 輸出（`_headers` 或 worker）；`Content-Signal` 與 `__usage_ai-training` group 保留。由產生器管理者列「交由呼叫方」（R13；Lighthouse robots.txt 稽核判 `Unknown directive`）
 - 日文頁作者名顯示為 `Jane Doe (王小明)` → 中文、日文頁 `王小明 (Jane Doe)`，英文、韓文頁 `Jane Doe (王小明)`；由產生器組成者列「交由呼叫方」（R10）
 - 版本頁依舊規則「保留 `/released/` 聚合頁可索引、單版本頁 noindex」→ 整個 `/released/*`（含聚合頁）`noindex, follow`，加 `X-Robots-Tag: noindex, follow`，sitemap 不列入任何 `/released/*`；robots.txt 不加 `Disallow`；由產生器管理者列「交由呼叫方」（R16）

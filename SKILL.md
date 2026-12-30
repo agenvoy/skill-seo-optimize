@@ -1,16 +1,18 @@
 ---
 name: seo-optimize
-description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者要求優化搜尋排名、提升 AI 引擎（AI Overviews / ChatGPT / Perplexity / Claude）引用機率、檢查 meta 標籤與結構化資料、處理 robots.txt、sitemap、hreflang 與 Bing / IndexNow 索引提交、或針對特定關鍵字與地區推廣專案時使用。每次執行都會重新查找近半年的 SEO / AEO 現況。
+description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者要求優化搜尋排名、提升 AI 引擎（AI Overviews / ChatGPT / Perplexity / Claude）引用機率、檢查 meta 標籤與結構化資料、處理 robots.txt、sitemap、hreflang 與 Bing / IndexNow 索引提交、或針對特定關鍵字與地區推廣專案時使用。適合每天更新的網站每天執行：每個網頁各出一份報告，每次只推送當日最合適的一批頁面。
 ---
 
 # SEO / AEO Optimizer
 
-以**當次查得的近半年研究**為依據，分析專案實際暴露的搜尋面向，規劃並套用 SEO / AEO 優化。
+以**24 小時內查得的近半年研究**為依據，分析專案實際暴露的搜尋面向，規劃並套用 SEO / AEO 優化。
+
+**定位：每天更新的網站，每天跑一次。** 每個網頁各有一份報告記錄待修項目；每次執行只從中挑當日最合適的一批頁面推送，其餘留在報告排隊，不一次更新全站（批次額度與挑選順序見 R23「每日批次」）。
 
 ## Command Syntax
 
 ```
-/seo-optimize [PROJECT_PATH] [--plan] [--reset]
+/seo-optimize [PROJECT_PATH] [--plan] [--reset] [--scheduled]
 ```
 
 ### Parameters (All Optional)
@@ -20,6 +22,7 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 | `PROJECT_PATH` | 當前目錄 | 專案根目錄 |
 | `--plan` | — | 只產出優化規劃，不修改任何檔案 |
 | `--reset` | — | 清除 `{skill_dir}/.doc/{網域}/config.json`，重新詢問關鍵字 |
+| `--scheduled` | — | 排程背景執行，不詢問使用者；行為見「每日排程」 |
 
 `{skill_dir}` 為本 `SKILL.md` 所在目錄的絕對路徑，依當前執行環境實際載入位置代入。
 
@@ -40,10 +43,10 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 | 偵測結果 | 必檢規則 |
 |---|---|
 | `git remote get-url origin` 為 `github.com` | R9：repo description、topics、homepage 與 README 簡短描述，不一致時以 `AskUserQuestion` 附完整 `gh repo edit` 指令詢問 |
-| `web_surfaces` 非空 | R1–R7、R10–R22 頁面層、爬蟲指令、站內連結、agent 探索資源與 agent 可存取性 |
+| `web_surfaces` 非空 | R1–R7、R10–R23 頁面層、爬蟲指令、站內連結、agent 探索資源與 agent 可存取性 |
 | `code_type` ∈ {library, cli} | R8 套件登錄頁、R10 |
 
-呼叫方指明由它產生的檔案（例：建置來源、設定檔、頁面原始檔）本 skill 只檢查、不修改：修正項照常列入規劃並標「交由呼叫方」，由呼叫方依規劃套用。呼叫方或使用者給的站台決策（例：title 不列某類名稱、保留某檔、不設競品）寫入 config `decisions`。
+呼叫方指明由它產生的檔案（例：建置來源、設定檔、頁面原始檔）本 skill 只檢查、不修改：修正項照常列入規劃並標「交由呼叫方」，由呼叫方依規劃套用。呼叫方同樣只套用規劃「今日批次」與「全站項目」列出的項目，不把其他頁面報告的待推送項目一併寫入。呼叫方或使用者給的站台決策（例：title 不列某類名稱、保留某檔、不設競品）寫入 config `decisions`。
 
 **為何：** repo 頁與文件站是同一組定位的兩個搜尋面，只檢查呼叫來源負責的那一面，另一面的描述會漂移（例：README 產生後 repo description／topics 未檢查）。產生器管理的檔案被本 skill 直接改，下次產生就被覆蓋，或與產生器的事實來源分岔。
 
@@ -52,15 +55,15 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 ## Workflow
 
 ```
-1. 研究   →  有 3 日內的 SEO／AEO／GEO 研究報告則沿用；沒有才跑 research_protocol.md Phase A 並存檔
+1. 研究   →  有 24 小時內建立的 SEO／AEO／GEO 研究報告則沿用；沒有才跑 research_protocol.md Phase A 並存檔
 2. 分析   →  讀 {網域}/ 最新的 plan／applied 取得上次結論；analyze_seo.py 盤點 surface；有部署網域則 crawl_site.py 爬線上站、建站內連結圖並測舊網址（git 歷史推出），以 PageSpeed Insights 量 CWV，環境有 Search Console／GA4 工具時拉 GSC 盤點、URL Inspection 與 GA4 轉換；研究目標內容（使用者提及的目標，未提及則為本專案）：先讀 README／doc，不足再做全專案分析，產出 seed 詞與能力清單；對照 Step 1 報告找出目標缺少的新參數／資料
 2.5 競品   →  research_protocol.md Phase B：找出最熱門的競品至少 3 個（B-1～B-3），收集競品用詞中英各 ≥ 10 個（B-4），逐詞量熱度：中文台灣、英文全球（B-5）
 3. 設計   →  依「熱度 × 競品交集 × 原始碼能力」設計關鍵字候選與定位關聯，AskUserQuestion 確認；地區與引擎用固定預設
 3.2 複查   →  定案詞重量熱度，附表 AskUserQuestion 篩選；通過者寫入 config.json
 3.5 補研究 →  research_protocol.md Phase C，依在地性與專案類型補查
-4. 規劃   →  產出 plan/{ts}.md，向使用者呈現並等待確認
-5. 套用   →  確認後依 optimization_rules.md 修改檔案
-6. 驗證   →  產出 applied/{ts}.md，列出已套用 / 未套用 / 需人工後續
+4. 規劃   →  每個網頁產出或更新一份 pages/{slug}.md；依 R23 挑出今日批次，產出 plan/{ts}.md，向使用者呈現並等待確認
+5. 套用   →  確認後依 optimization_rules.md 只修改今日批次的頁面與全站項目
+6. 驗證   →  產出 applied/{ts}.md，列出已套用 / 未套用 / 需人工後續；更新頁面報告狀態與 progress.md；仍有未發布內容時詢問是否設定每日排程
 ```
 
 `--plan` 時流程止於 Step 4。
@@ -69,19 +72,19 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 
 ## Step 1：研究（強制 gate，不可跳過）
 
-**先檢查 `{skill_dir}/.doc/research/` 有無 3 日內生成的 SEO／AEO／GEO 研究報告**（檔名日期 ≥ `date -v-3d +%Y-%m-%d`，macOS；Linux 用 `date -d '3 days ago' +%Y-%m-%d`）：有則讀取最新一份沿用；沒有才完整跑一次 [`{skill_dir}/references/research_protocol.md`](references/research_protocol.md) 的 Phase A，結果存成 `{yyyy-MM-dd}.md`（skill 層，跨專案共用）。3 日沿用只適用這份報告；競品研究（Phase B）、補研究（Phase C）與熱度量測各依其步驟條件執行，不因此略過。
+**先檢查 `{skill_dir}/.doc/research/` 有無 24 小時內的 SEO／AEO／GEO 研究報告**，依檔案建立時間判斷：`find {skill_dir}/.doc/research -name '*.md' -Bmin -1440`：有則讀取最新一份沿用；沒有才完整跑一次 [`{skill_dir}/references/research_protocol.md`](references/research_protocol.md) 的 Phase A，結果存成 `{yyyy-MM-dd}.md`（skill 層，跨專案共用）。24 小時沿用只適用這份報告；競品研究（Phase B）、補研究（Phase C）與熱度量測各依其步驟條件執行，不因此略過。
 
 | 條件 | 行為 |
 |---|---|
 | 開始執行 | 先 `date +%Y-%m-%d` 取得今日，推算近半年時間窗 |
-| 有 3 日內的報告 | 讀取最新一份沿用，略過 A-1／A-2／A-5 與 anchors 更新，向使用者說一行「沿用 {報告路徑}」 |
-| 沒有 3 日內的報告 | 執行下列查詢並寫入報告 |
+| 有 24 小時內建立的報告 | 讀取最新一份沿用，略過 A-1／A-2／A-5 與 anchors 更新，向使用者說一行「沿用 {報告路徑}」 |
+| 沒有 24 小時內建立的報告 | 執行下列查詢並寫入報告 |
 | 執行查詢 | Phase A-1 十二組查詢並行送出；Phase A-2 五個一手來源以 WebFetch 實抓；Phase A-5 標準與提案追蹤（IANA well-known 註冊表、IETF aipref／webbotauth、llmstxt.org、Cloudflare Content Signals、MCP Server Card、auth.md 與 Cloudflare Agent Readiness）實抓並與 anchors A12 逐列比對 |
 | 查得結果與 [`{skill_dir}/references/knowledge_anchors.md`](references/knowledge_anchors.md) 不符 | 以本次實抓的 Tier 1 來源為準，**就地更新 knowledge_anchors.md** 並改寫其「上次驗證日期」 |
 | 網路不可用 | 明確告知使用者「本次未取得最新研究，以下依據為 {anchors 驗證日期} 的快照」，**不得靜默沿用** |
 | A-5 查到狀態變動 | 依 research_protocol A-5 判讀規則更新 A12、optimization_rules；進入可實作門檻且適用本專案者列入規劃 |
 
-**為何只快取 3 日：** SEO / AEO 有效做法半年內會反轉，必須定期重查；3 日內官方立場與標準狀態幾乎不會變，重查只浪費時間。2025 年主流指南建議加 llms.txt 提升 AI 可見度，2026-05 Google 官方文件表明其被忽略；同份文件亦推翻「特定 schema 觸發 AI 引用」。憑記憶作答會產出反效果的動作。
+**為何只快取 24 小時：** SEO / AEO 有效做法半年內會反轉，必須定期重查；本 skill 每天執行，每天一份新報告，同日多個網域共用同一份。2025 年主流指南建議加 llms.txt 提升 AI 可見度，2026-05 Google 官方文件表明其被忽略；同份文件亦推翻「特定 schema 觸發 AI 引用」。憑記憶作答會產出反效果的動作。
 
 產出：Phase A 報告 `{skill_dir}/.doc/research/{yyyy-MM-dd}.md`；網域 digest `{skill_dir}/.doc/{網域}/research/{yyyy-MM-dd}.md` 記 Phase B／C 並連到該報告（格式見 research_protocol.md）。
 
@@ -110,11 +113,11 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 | config `decisions` | 視為已定案：Step 3 不重問、Step 4 規劃不提出與其衝突的項目；本次研究推翻其依據時列入「需使用者決策」並附來源，不自行改寫 |
 | 已套用項目 | 抽查仍在線上生效；被覆蓋或回退的列為缺口 |
 | 資料夾不存在或沒有 plan | 首次分析，規劃的差異段寫「首次分析」 |
-| config 的 `last_optimized` 距今 < 28 天 | 規劃盤點標「觀察期不足（N 天）」；上次套用項目只驗證是否仍生效，不以排名、曝光、點擊、AI 引用的變化判斷成效，也不因此提出回退或改寫 |
-| `last_optimized` 距今 ≥ 28 天 | `analysis/` 或 GSC／GA4 數據以 `last_optimized` 為切點比較前後同長度區間，結論記入規劃的「與上次分析的差異」；平均排名變化先依 query、country、device 拆開看曝光組成，不以整頁平均排名判定升降 |
+| 頁面報告的 `last_pushed` 距今 < 28 天（沒有頁面報告時看 config `last_optimized`） | 該頁標「觀察中（N 天）」，不排入今日批次（Critical 除外）；上次套用項目只驗證是否仍生效，不以排名、曝光、點擊、AI 引用的變化判斷成效，也不因此提出回退或改寫 |
+| 頁面報告的 `last_pushed` 距今 ≥ 28 天（沒有頁面報告時看 config `last_optimized`） | 以該日為切點，比較該頁 GSC／GA4 或 `analysis/` 數據前後同長度區間，結論記入該頁報告；平均排名變化先依 query、country、device 拆開看曝光組成，不以整頁平均排名判定升降 |
 | 比較區間內有 Google core update 進行中，或結束未滿 7 天（實抓 `https://status.search.google.com/incidents.json`，Ranking 類 incident 的 `begin`／`end`） | 規劃盤點標「觀察期受 core update 干擾（{incident 名稱}）」；同觀察期不足處理，不判成效、不提回退或改寫 |
 
-**為何：** 不讀上次結論，每次都會從零重列同一批項目、重問使用者已經否決的決策，也看不出上次的待辦有沒有真的完成。距上次優化太短時，重新索引與 GSC 數據尚未反映改動，據此判斷成效會把未生效誤讀成無效而反覆改寫。整頁平均排名會隨查詢組成變動：高排名查詢的曝光減少，平均值就變差，單一查詢本身可能沒掉；Google 流量下滑文件也要求看曝光與點擊、不看絕對排名。core update 期間排名本身在變動，Google 建議結束後至少一週再比較。
+**為何：** 不讀上次結論，每次都會從零重列同一批項目、重問使用者已經否決的決策，也看不出上次的待辦有沒有真的完成。距上次優化太短時，重新索引與 GSC 數據尚未反映改動，據此判斷成效會把未生效誤讀成無效而反覆改寫。每天都推送時 `last_optimized` 永遠是近日，觀察期因此逐頁計算。整頁平均排名會隨查詢組成變動：高排名查詢的曝光減少，平均值就變差，單一查詢本身可能沒掉；Google 流量下滑文件也要求看曝光與點擊、不看絕對排名。core update 期間排名本身在變動，Google 建議結束後至少一週再比較。
 
 ### 盤點
 
@@ -180,6 +183,17 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 |---|---|---|
 | 保護頁 | 點擊占比最高、CTR 明顯高於全站，或 GA4 自然搜尋 keyEvents 前 3 的頁面 | 這些頁的 title、H1、URL、canonical 變更一律列入「需使用者決策」並附該頁 GSC 數據；R1–R2 的長度、格式類 Low 修正照常列 |
 | 優先改善頁 | 有曝光但點擊偏低，且命中 R1 意圖落差或 R17 | 依對應規則列入規劃 |
+
+### 調整更新流程前的後台確認
+
+流量或曝光明顯下滑，或規劃命中 R23 時，先確認下列兩項再提出流程調整：
+
+| 項目 | 做法 |
+|---|---|
+| 人工處置 | Search Console API 讀不到，不得推測為「沒有」：請使用者開 GSC「安全性與人工處置」→「人工處置」回報結果，未回報前規劃寫「人工處置：未確認」 |
+| 網頁索引 | 以下方 URL Inspection 抽查索引狀態；「網頁」報表的未編入索引原因總數只在後台看得到，請使用者一併提供 |
+
+有人工處置 → 先處理該項，R23 與其他內容層項目往後排。沒有 → 套用後先觀察 3–7 天的索引與爬取是否恢復，期間不再疊加全站改動；成效仍依 ≥ 28 天判斷。
 
 ### URL Inspection（GSC 可讀時）
 
@@ -353,6 +367,7 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
   "keyword_volume": {"checked": "2026-10-06", "anchor": "golang", "geo": ["WW", "TW"], "terms": {"go scheduler": {"geo": "WW", "avg": 3.1, "recent12w": 3.4, "recent4w": 3.0}}},
   "competitors": [{"name": "robfig/cron", "type": "same"}],
   "decisions": [{"item": "title", "value": "只寫姓名與身分定位，不列專案名稱", "since": "2026-10-27"}],
+  "schedule": {"mode": "publish", "time": "09:17", "command": "/seo-optimize /path/to/project --scheduled", "deploy": "npm run deploy", "since": "2026-12-30"},
   "one_liner": {
     "en": "A Go task scheduler with cron syntax, dependency chains, and fsnotify hot reload",
     "zh": "Go 任務排程器，支援 cron 語法、任務相依鏈與 fsnotify 熱重載"
@@ -367,6 +382,8 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 `last_analyzed` 為最新一份 plan 的日期，Step 4 產出 plan 時更新；`last_optimized` 為最新一份「已套用」非「無」的 applied 日期，Step 6 產出 applied 時更新，零套用不更新。兩者供 Step 2 判斷觀察期與跨網域 review。
 
 `decisions` 記使用者或呼叫方定案的站台決策（`item`、`value`、`since`），只在使用者或呼叫方指示時新增、修改或移除。
+
+`schedule` 記使用者對每日排程的選擇（見「每日排程」）；`mode` 為 `off` 時其餘欄位可省略。沒有此欄位代表還沒問過。`--reset` 保留此欄位。
 
 `locales` 依專案實際存在的語言版本填寫；`locale_policy` 與 `engines` 為固定值，不因專案而異。
 
@@ -399,9 +416,34 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 
 **為何：** 規劃的順序就是動手的順序；過時參數投入再多也不影響結果，放前面只會排擠真正有效的項目。
 
-再依 [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) 逐條比對分析結果，產出 `{skill_dir}/.doc/{網域}/plan/{yyyy-MM-dd_HH-mm}.md`（格式見 [`{skill_dir}/references/output_format.md`](references/output_format.md)），並把 config 的 `last_analyzed` 更新為本次日期。
+再依 [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) 逐條比對分析結果，依序產出頁面報告、今日批次與規劃。
 
-**產出後必須向使用者呈現摘要並取得明確確認才進入 Step 5。**規劃會修改專案檔案，屬不易還原的動作。
+### 頁面報告（`web_surfaces` 非空時）
+
+sitemap 內屬於本 host 的每個 URL 各一份 `{skill_dir}/.doc/{網域}/pages/{slug}.md`，格式與檔名見 output_format.md「頁面報告」。
+
+| 情況 | 處理 |
+|---|---|
+| 頁面沒有報告 | 建立；沒有待修項目也建立，狀態為「無需處理」 |
+| 已有報告，待修項目或狀態有變 | 就地更新，保留推送紀錄 |
+| 已有報告，沒有變化 | 不改寫 |
+| 頁面已移除 | 狀態改為「已移除」，保留檔案 |
+
+機械欄位由 `crawl_site.py` 的 JSON 批次填入。影響所有頁面的共用項目（robots.txt、llms.txt、header、共用範本）不寫進各頁報告，列在規劃的「全站項目」。
+
+### 今日批次
+
+依 R23「每日批次」計算今日額度，從狀態為「待推送」的頁面報告挑出今日批次。規劃的頁面層待執行項目只列今日批次；其餘只列待推送頁數，不展開。額度為 0 時今日批次寫「無」並註明原因。
+
+### 進度報告
+
+每個網域一份 `{skill_dir}/.doc/{網域}/progress.md`，格式見 output_format.md「進度報告」。產出規劃時建立或更新（含 `--plan`），Step 6 再以套用結果更新一次。
+
+### 規劃
+
+產出 `{skill_dir}/.doc/{網域}/plan/{yyyy-MM-dd_HH-mm}.md`（格式見 [`{skill_dir}/references/output_format.md`](references/output_format.md)），並把 config 的 `last_analyzed` 更新為本次日期。
+
+**產出後必須向使用者呈現摘要並取得明確確認才進入 Step 5。**`--scheduled` 時改依「每日排程」的事先同意範圍。規劃會修改專案檔案，屬不易還原的動作。
 
 `--plan` 模式在此停止。
 
@@ -409,11 +451,12 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 
 ## Step 5：套用
 
-僅套用 Step 4 規劃中**已列出且使用者未否決**的項目。
+僅套用 Step 4 規劃中**已列出且使用者未否決**的項目；頁面層只動今日批次的頁面。
 
 | 界線 | 規則 |
 |---|---|
 | 檔案修改 | 逐項套用，每項對應規劃中的編號 |
+| 頁面日期、sitemap `lastmod`、IndexNow | 只有今日批次中可見正文有變的頁面更新日期並送出；其他頁面的日期與 `lastmod` 維持原值（R6 日期、R12、R23） |
 | `robots.txt` 封鎖規則、`noindex` 移除 | 規劃中已標為「需使用者決策」者，未獲答覆前不動 |
 | 遠端 repo metadata（`gh repo edit`） | 依 R9 比對現況，不一致時以 `AskUserQuestion` 附完整指令詢問；同意才執行並以 `gh repo view` 驗證，否決則列入需人工後續 |
 | README | 由產生器管理時只回報建議，不直接改寫結構 |
@@ -427,9 +470,17 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 
 ## Step 6：驗證
 
-產出 `{skill_dir}/.doc/{網域}/applied/{yyyy-MM-dd_HH-mm}.md`，並執行下列自我檢查：
+產出 `{skill_dir}/.doc/{網域}/applied/{yyyy-MM-dd_HH-mm}.md`，並依下表更新頁面報告，再更新 `progress.md`：
 
-- [ ] Step 1 研究報告為 3 日內生成（本次執行或沿用）且含實抓的 Tier 1 來源；網域 digest 已落檔並連到該報告
+| 頁面狀況 | 報告狀態 |
+|---|---|
+| 已套用、尚未部署 | 待部署 |
+| 已部署，且線上抓到新內容 | 觀察中；`last_pushed` 寫部署日，並補推送紀錄 |
+| 標「交由呼叫方」、呼叫方尚未套用 | 維持待推送 |
+
+部署發生在本次流程之後時，由下次執行的 Step 2 以線上爬取結果把「待部署」改為「觀察中」。接著執行下列自我檢查：
+
+- [ ] Step 1 研究報告的檔案建立時間在 24 小時內（本次執行或沿用）且含實抓的 Tier 1 來源；網域 digest 已落檔並連到該報告
 - [ ] 已讀 `{網域}/` 最新的 plan／applied，上次的未套用、需人工後續、需使用者決策項目都已重驗，並記在規劃的「與上次分析的差異」
 - [ ] 規劃沒有與 config `decisions` 衝突的項目；依據被推翻者已列「需使用者決策」
 - [ ] config 的 `last_analyzed` 為本次 plan 日期；本次「已套用」非「無」時 `last_optimized` 為本次日期，否則維持原值
@@ -445,6 +496,9 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 - [ ] `jsonld_missing` 每項已依 R6 補上或註明不具資格的原因；`jsonld_no_rich_result` 類型未以 rich result 為理由
 - [ ] R22 已依 `unnamed_controls` 與 PSI 無障礙稽核判讀：沒有名稱的按鈕、連結已補 `aria-label` 或追到產生層，未以 JS 事後補屬性
 - [ ] R21 已依 `agent_discovery` 判讀：Link header 只指向回 200 的資源；API Catalog／auth.md 不適用者列入「不執行項目」，未發布空檔或指向不存在端點的檔案
+- [ ] `web_surfaces` 非空者：sitemap 每個 URL 都有 `pages/{slug}.md`；今日批次未超過 R23 額度，例外項目已註明類別；批次外頁面的日期與 `lastmod` 未變
+- [ ] `progress.md` 已更新，各狀態頁數加總等於報告總數；仍有未發布內容且 config 無 `schedule` 時已詢問每日排程
+- [ ] R23 已檢查：共用區塊的版本字串、版本複製頁、近 7 天 `lastmod` 占比、內容頁是否帶 `ETag`；命中時已請使用者確認 GSC 人工處置與網頁索引，未回報者寫「未確認」
 - [ ] 研究對象為使用者提及的目標（未提及則為本專案）；文件不足時已做全專案分析
 - [ ] Step 1 報告的可執行結論與新規範已逐條對照目標，缺口皆已列入規劃或「不執行項目」
 - [ ] 報告「過時參數」已逐條比對，目標中的過時項目已列為移除或排在規劃「過時參數」段
@@ -476,6 +530,47 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 
 ---
 
+## 每日排程
+
+**何時詢問：** Step 6 完成後，仍有「待推送」或「待部署」頁面，且 config 沒有 `schedule` → 以 `AskUserQuestion` 詢問是否每天在背景處理。由呼叫方執行時，呼叫方接著就會部署的頁面不算。`--plan` 與 `--scheduled` 不詢問。
+
+詢問時列出待推送與待部署頁數、依目前額度估計的天數、要執行的指令與部署指令，選項為：
+
+| 選項 | `schedule.mode` | 每天執行的內容 |
+|---|---|---|
+| 每天處理並部署 | `publish` | 套用今日批次、部署、更新進度報告 |
+| 每天只更新規劃與報告 | `plan` | 只產出頁面報告、規劃與進度報告 |
+| 不設定 | `off` | 不建立排程，之後不再詢問；使用者可隨時要求開啟 |
+
+選擇寫入 config `schedule`；使用者要求改時間、暫停或移除時，排程與 config 一起改。已有 `schedule` 但排程實際不存在 → 回報並詢問是否重建。
+
+**執行指令：** 有呼叫方流程的網域排呼叫方的指令（例：文件站的更新 skill），因為它負責取得最新原始碼、寫入與部署；沒有的才排 `/seo-optimize {PROJECT_PATH} --scheduled`，此時 `publish` 另需使用者確認的部署指令，沒有部署指令就只提供 `plan` 與 `off`。
+
+**建立方式：** 排程必須讀得到本機的 `{skill_dir}/.doc/` 與專案，雲端排程讀不到，不使用。
+
+| 環境 | 做法 |
+|---|---|
+| macOS | `~/Library/LaunchAgents/seo-optimize.{網域}.plist`：`StartCalendarInterval` 每日一次，`ProgramArguments` 用 `claude` 的絕對路徑加 `-p`、`{執行指令}`、`--permission-mode auto`，`WorkingDirectory` 為專案根，`EnvironmentVariables` 帶目前的 `PATH`，輸出寫到 `.doc/{網域}/schedule.log`；以 `plutil -lint` 檢查、`launchctl bootstrap gui/$(id -u)` 載入、`launchctl print` 確認 |
+| Linux | `crontab`，內容相同 |
+| 以上皆不可用 | 用執行環境的 session 排程工具，並告知 session 結束即失效 |
+
+時間由使用者決定，未指定用上午離峰的非整點；多個網域錯開 30 分鐘以上。建立後回報下次執行時間、log 路徑與移除指令。不使用 `bypassPermissions`：被權限擋下的動作記入進度報告。
+
+**`--scheduled` 的行為**（呼叫方說明這次是排程執行時相同）：
+
+| 項目 | 處理 |
+|---|---|
+| config `schedule.mode` 為 `publish` | 視為使用者已事先同意：直接套用今日批次與不需決策的全站項目，檢查全部通過才部署 |
+| `mode` 為 `plan`、`off` 或沒有 `schedule` | 只產出報告，不改專案檔案 |
+| 任何原本要詢問的事（關鍵字、R15 導向、robots.txt 封鎖、`noindex`、`gh repo edit`、保護頁的 title／H1／URL／canonical） | 不執行、不代答，列入進度報告「待你決定」 |
+| 關鍵字尚未定案 | 只更新報告，不套用依關鍵字撰寫的項目 |
+| git | 本 skill 不寫入；呼叫方依它自己的規則 |
+| 失敗 | 不部署，原因寫入進度報告；下次照常重跑 |
+
+**為何：** 每日批次把一次能做完的更新拆成多天，沒有人每天手動執行，剩下的頁面就會停在佇列。事先同意只涵蓋額度內、可直接套用的項目，無人在場時不替使用者做決定。
+
+---
+
 ## CHANGELOG 維護
 
 修改本 skill 的 `SKILL.md`／`scripts/`（含 Step 1 研究就地更新 anchors、rules）時，同一次改動內：
@@ -497,6 +592,6 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 | Step 2 | [`{skill_dir}/references/jsons/schema_required.json`](references/jsons/schema_required.json)、[`{skill_dir}/references/jsons/generic_anchors.json`](references/jsons/generic_anchors.json) | Google rich result 必填屬性；泛用錨文字清單 |
 | Step 2.5 / 3.2 | [`{skill_dir}/scripts/trends.py`](scripts/trends.py) | Google Trends 相對熱度，跨批次以同一 anchor 換算；輸出 avg、recent12w 與 recent4w |
 | Step 1 / 4 | [`{skill_dir}/references/knowledge_anchors.md`](references/knowledge_anchors.md) | 已驗證的一手立場快照，用於偵測變動與識破業界迷思；每次執行後更新 |
-| Step 4 / 5 | [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) | 規則 R1–R22、禁止動作、嚴重度定義 |
+| Step 4 / 5 | [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) | 規則 R1–R23、禁止動作、嚴重度定義 |
 | Step 4 / 6 | [`{skill_dir}/references/output_format.md`](references/output_format.md) | 規劃與執行結果的報告範本 |
 | Step 4 | [`CHANGELOG.md`](CHANGELOG.md) | 破壞性變更清單，快速定位既有產物與最新規範的差異 |

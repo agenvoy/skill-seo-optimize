@@ -1,6 +1,6 @@
 # Research Protocol
 
-**Phase A（SEO／AEO／GEO 研究報告）：有 3 日內生成的報告則沿用，沒有就必須完整跑一次；Phase B、C 依 SKILL.md 條件執行。**禁止沿用超過 3 日的報告、禁止僅憑模型內建知識作答。
+**Phase A（SEO／AEO／GEO 研究報告）：有 24 小時內建立的報告（依檔案建立時間）則沿用，沒有就必須完整跑一次；Phase B、C 依 SKILL.md 條件執行。**禁止沿用建立超過 24 小時的報告、禁止僅憑模型內建知識作答。
 
 **為何強制：** SEO / AEO 的有效做法半年內會反轉。2025 年多數指南主張「加 llms.txt 提升 AI 可見度」，2026-05-15 Google 官方指南明文表示 llms.txt 被忽略；同一份官方文件也推翻了「特定 schema 類型可觸發 AI 引用」的說法。依賴快取知識會直接產出反效果的優化動作。
 
@@ -184,7 +184,7 @@ python3 -I {skill_dir}/scripts/trends.py --anchor "{anchor}" --geo {GEO,...} --h
 
 ## Digest 產出
 
-Phase A 寫入 `{skill_dir}/.doc/research/{yyyy-MM-dd}.md`（有 3 日內的報告則沿用，不重跑、不重寫）；Phase B／C 寫入 `{skill_dir}/.doc/{網域}/research/{yyyy-MM-dd}.md`（`{網域}` 規則見 output_format.md「落檔規則」），開頭連到所用的 Phase A 報告。Phase A 報告結構如下：
+Phase A 寫入 `{skill_dir}/.doc/research/{yyyy-MM-dd}.md`（有 24 小時內建立的報告則沿用，不重跑、不重寫）；Phase B／C 寫入 `{skill_dir}/.doc/{網域}/research/{yyyy-MM-dd}.md`（`{網域}` 規則見 output_format.md「落檔規則」），開頭連到所用的 Phase A 報告。Phase A 報告結構如下：
 
 ```markdown
 # SEO / AEO 研究摘要（{yyyy-MM-dd}）
