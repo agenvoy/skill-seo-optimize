@@ -13,6 +13,7 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 
 ```
 /seo-optimize [PROJECT_PATH] [--plan] [--reset] [--scheduled]
+/seo-optimize <網域> --check
 ```
 
 ### Parameters (All Optional)
@@ -23,6 +24,7 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 | `--plan` | — | 只產出優化規劃，不修改任何檔案 |
 | `--reset` | — | 清除 `{skill_dir}/.doc/{網域}/config.json`，重新詢問關鍵字 |
 | `--scheduled` | — | 排程背景執行，不詢問使用者；行為見「每日排程」 |
+| `--check` | — | 只判定該網域現在能不能更新，不需要專案檔案；見「更新前判定」 |
 
 `{skill_dir}` 為本 `SKILL.md` 所在目錄的絕對路徑，依當前執行環境實際載入位置代入。
 
@@ -46,9 +48,46 @@ description: 分析專案並實際套用 SEO / AEO / GEO 優化。當使用者�
 | `web_surfaces` 非空 | R1–R7、R10–R23 頁面層、爬蟲指令、站內連結、agent 探索資源與 agent 可存取性 |
 | `code_type` ∈ {library, cli} | R8 套件登錄頁、R10 |
 
-呼叫方指明由它產生的檔案（例：建置來源、設定檔、頁面原始檔）本 skill 只檢查、不修改：修正項照常列入規劃並標「交由呼叫方」，由呼叫方依規劃套用。呼叫方同樣只套用規劃「今日批次」與「全站項目」列出的項目，不把其他頁面報告的待推送項目一併寫入。呼叫方或使用者給的站台決策（例：title 不列某類名稱、保留某檔、不設競品）寫入 config `decisions`。
+呼叫方指明由它產生的檔案（例：建置來源、設定檔、頁面原始檔）本 skill 只檢查、不修改：修正項照常列入規劃並標「交由呼叫方」，由呼叫方依規劃套用。呼叫方同樣只套用規劃「今日批次」與「全站項目」列出的項目，不把其他頁面報告的待推送項目一併寫入。呼叫方會先改內容再執行本 skill 時，改動前先跑「更新前判定」。呼叫方或使用者給的站台決策（例：title 不列某類名稱、保留某檔、不設競品）寫入 config `decisions`。
 
 **為何：** repo 頁與文件站是同一組定位的兩個搜尋面，只檢查呼叫來源負責的那一面，另一面的描述會漂移（例：README 產生後 repo description／topics 未檢查）。產生器管理的檔案被本 skill 直接改，下次產生就被覆蓋，或與產生器的事實來源分岔。
+
+**呼叫方只寫自己的事：** 傳入網域或專案路徑、由它管理的檔案、站台限制，並依回傳結果決定自己的下一步。SEO 規則、門檻、查詢條件、紀錄檔位置與欄位都由本 skill 處理，呼叫方不複述、不直接讀寫 `.doc/`；站台決策交給本 skill 寫入。
+
+**分工：**
+
+| 負責 | 內容 |
+|---|---|
+| 呼叫方 | 產生頁面與初稿：新頁面的 title、description、JSON-LD 直接描述頁面內容，canonical、`lang` 正確；既有值不因產生流程重跑而改寫 |
+| 本 skill | 其餘全部：研究、關鍵字、所有頁面 title／description／JSON-LD 的優化（含新頁面初稿）、站內連結、索引、每日批次、冷卻、頁面報告、進度報告、排程詢問 |
+
+修正項標「交由呼叫方」時，呼叫方依它自己的檔案格式寫入，並通過它的檢查後，本 skill 接著跑 Step 6：更新頁面報告與進度報告，需要時詢問每日排程。
+
+### 更新前判定（`--check`）
+
+呼叫方在取得原始碼、改內容之前執行 `/seo-optimize <網域> --check`。依 R23「冷卻中不更新」比對全部歷史流量並查斷層原因，更新該網域的曝光歷史與 `cooldown`，不做研究、不問關鍵字、不產出規劃、不改專案。最後一行固定為下列之一：
+
+| 結果 | 條件 | 呼叫方 |
+|---|---|---|
+| `更新前判定：可更新` | 沒有斷層、無法判定、短期暴增退燒且查無其他原因，或斷層原因是被封鎖、網頁被移除、未收錄（需修正才會恢復，修正項列入接著的完整執行） | 照常往下執行 |
+| `更新前判定：暫停` | 冷卻中；或原因未定且使用者未同意更新（先以 `AskUserQuestion` 詢問；`--scheduled` 時不問，直接暫停） | 不改檔、不部署、不 commit，回報後停止 |
+
+結果前附：近 7 日與基準曝光、斷層日期、各項原因的檢查結果；可更新時另附 R23 今日額度，呼叫方新增內容的頁數以此為限，修正與現況不符的內容屬內容錯誤，不受限。暫停時呼叫方不取得原始碼，只以它自己的唯讀查詢確認有無安全性或破壞性變更：沒有 → 停止；有 → 列出並詢問使用者，同意後只更新受影響的頁面；`--scheduled` 時不問，回報後停止。使用者這次已指明要修正的內容錯誤視為已同意，範圍同樣只限受影響的頁面。同一次執行接著跑完整流程時沿用此結果，不重查。
+
+### 部署前判定
+
+**沒有經過本 skill 優化的頁面不能部署。** 由呼叫方執行時，Step 6 結束後最後給出下列之一，呼叫方只在「可部署」時部署：
+
+| 結果 | 條件 |
+|---|---|
+| `部署前判定：可部署` | 本次新增與內容有變的每一頁都已優化 |
+| `部署前判定：不可部署` | 任一頁未優化；列出頁面與原因 |
+
+一頁算「已優化」需同時成立：本次流程檢查過它的 title、description、JSON-LD 與正文；可直接套用的修正項都已寫入（檢查後不需修正也算）；有頁面報告；重新建置後檢查通過。關鍵字未定案、使用者未確認規劃、修正項未寫入，都算未優化。只剩「需使用者決策」項目的頁面，在使用者看過並同意先上線後算已優化；`--scheduled` 時算未優化。
+
+已在線上、本次內容沒變、還在排隊等批次的頁面不影響判定。判定後又改了頁面內容或 `seo.json`，要重新判定。只要有一頁不可部署就整站不部署，因為部署會一次上傳全部頁面；要先上其他頁，由呼叫方移出未優化的頁面後重新建置並判定。
+
+**為何：** 初稿只說明頁面在講什麼，直接上線後再改，會讓同一頁短時間內變動兩次，也讓搜尋引擎先收錄到未優化的版本。
 
 ---
 
@@ -171,6 +210,7 @@ python3 -I {skill_dir}/scripts/crawl_site.py https://{host} [--legacy {舊網址
 
 | 口徑 | 規則 |
 |---|---|
+| 共用屬性 | property 涵蓋多個子網域時（例：`sc-domain:example.com`），每個查詢含全站總計都加 `page` 篩選，只取網址開頭為 `https://{host}/` 的資料；URL Inspection 與 sitemap 也只查該 host，不分析、不回報其他子網域 |
 | 期間 | 最新已定稿的 90 天（`dataState=final`，結束日取有資料的最近一日；資料通常延遲 2–3 天，日期為太平洋時間）；報告寫明起訖日、search type、property |
 | 列數 | 單次最多 25,000 列，以 `startRow` 翻頁至回 0 列；Google 只保證回傳排序在前的列，不保證全量 |
 | 加總 | query／page 分組會丟掉低量與匿名查詢，分組列加總不得當全站總計，差額不歸因為特定原因 |
@@ -385,6 +425,8 @@ Agenvoy 優先重用同期同口徑資料，缺值用 DataForSEO Google Ads：�
 
 `schedule` 記使用者對每日排程的選擇（見「每日排程」）；`mode` 為 `off` 時其餘欄位可省略。沒有此欄位代表還沒問過。`--reset` 保留此欄位。
 
+`cooldown` 記冷卻起始日、曝光基準與原因，依 R23 寫入與移除；沒有此欄位代表不在冷卻中。`--reset` 保留此欄位。
+
 `locales` 依專案實際存在的語言版本填寫；`locale_policy` 與 `engines` 為固定值，不因專案而異。
 
 `domain` 依 output_format.md「落檔規則」的網域來源推得；有 `web_surfaces` 卻推不出時**問使用者**，不得填入佔位網域。無 `web_surfaces` 的套件不填 `domain`，資料夾用 `github-com-{owner}-{repo}`，不問。
@@ -433,7 +475,7 @@ sitemap 內屬於本 host 的每個 URL 各一份 `{skill_dir}/.doc/{網域}/pag
 
 ### 今日批次
 
-依 R23「每日批次」計算今日額度，從狀態為「待推送」的頁面報告挑出今日批次。規劃的頁面層待執行項目只列今日批次；其餘只列待推送頁數，不展開。額度為 0 時今日批次寫「無」並註明原因。
+先依 R23「冷卻中不更新」跑 `traffic_break.py`，有斷層就查原因：冷卻中或原因未定且使用者未同意更新 → 今日批次為「無」，流程在產出報告與規劃後停止，不進入 Step 5。未冷卻 → 依 R23「每日批次」計算今日額度，從狀態為「待推送」的頁面報告挑出今日批次。規劃的頁面層待執行項目只列今日批次；其餘只列待推送頁數，不展開。額度為 0 時今日批次寫「無」並註明原因。
 
 ### 進度報告
 
@@ -497,6 +539,8 @@ sitemap 內屬於本 host 的每個 URL 各一份 `{skill_dir}/.doc/{網域}/pag
 - [ ] R22 已依 `unnamed_controls` 與 PSI 無障礙稽核判讀：沒有名稱的按鈕、連結已補 `aria-label` 或追到產生層，未以 JS 事後補屬性
 - [ ] R21 已依 `agent_discovery` 判讀：Link header 只指向回 200 的資源；API Catalog／auth.md 不適用者列入「不執行項目」，未發布空檔或指向不存在端點的檔案
 - [ ] `web_surfaces` 非空者：sitemap 每個 URL 都有 `pages/{slug}.md`；今日批次未超過 R23 額度，例外項目已註明類別；批次外頁面的日期與 `lastmod` 未變
+- [ ] 已用全部歷史曝光跑 `traffic_break.py`；`status` 為 `break` 或 `spike_faded` 時已依序查完封鎖、移除、未收錄、變動太積極，並寫入進度報告；冷卻中沒有任何頁面變動、IndexNow 送出或部署
+- [ ] 由呼叫方執行時已給出「部署前判定」；「可部署」時本次新增與內容有變的每一頁都符合「已優化」條件
 - [ ] `progress.md` 已更新，各狀態頁數加總等於報告總數；仍有未發布內容且 config 無 `schedule` 時已詢問每日排程
 - [ ] R23 已檢查：共用區塊的版本字串、版本複製頁、近 7 天 `lastmod` 占比、內容頁是否帶 `ETag`；命中時已請使用者確認 GSC 人工處置與網頁索引，未回報者寫「未確認」
 - [ ] 研究對象為使用者提及的目標（未提及則為本專案）；文件不足時已做全專案分析
@@ -560,8 +604,8 @@ sitemap 內屬於本 host 的每個 URL 各一份 `{skill_dir}/.doc/{網域}/pag
 
 | 項目 | 處理 |
 |---|---|
-| config `schedule.mode` 為 `publish` | 視為使用者已事先同意：直接套用今日批次與不需決策的全站項目，檢查全部通過才部署 |
-| `mode` 為 `plan`、`off` 或沒有 `schedule` | 只產出報告，不改專案檔案 |
+| config `schedule.mode` 為 `publish` | 視為使用者已事先同意：直接套用今日批次與不需決策的全站項目，檢查全部通過且「部署前判定」為可部署才部署 |
+| `mode` 為 `plan`、`off`、沒有 `schedule`，或網站在冷卻中 | 只產出報告，不改專案檔案 |
 | 任何原本要詢問的事（關鍵字、R15 導向、robots.txt 封鎖、`noindex`、`gh repo edit`、保護頁的 title／H1／URL／canonical） | 不執行、不代答，列入進度報告「待你決定」 |
 | 關鍵字尚未定案 | 只更新報告，不套用依關鍵字撰寫的項目 |
 | git | 本 skill 不寫入；呼叫方依它自己的規則 |
@@ -590,6 +634,7 @@ sitemap 內屬於本 host 的每個 URL 各一份 `{skill_dir}/.doc/{網域}/pag
 | Step 2 | [`{skill_dir}/scripts/analyze_seo.py`](scripts/analyze_seo.py) | 本地原始碼盤點 |
 | Step 2 | [`{skill_dir}/scripts/crawl_site.py`](scripts/crawl_site.py) | 線上單一 host 爬取：sitemap、導向、`<head>`、404／導向探測、舊網址、站內連結圖、agent 探索資源 |
 | Step 2 | [`{skill_dir}/references/jsons/schema_required.json`](references/jsons/schema_required.json)、[`{skill_dir}/references/jsons/generic_anchors.json`](references/jsons/generic_anchors.json) | Google rich result 必填屬性；泛用錨文字清單 |
+| Step 4 | [`{skill_dir}/scripts/traffic_break.py`](scripts/traffic_break.py) | 以全部歷史曝光找流量斷層：狀態、下滑首日、基準、過往斷層與恢復日 |
 | Step 2.5 / 3.2 | [`{skill_dir}/scripts/trends.py`](scripts/trends.py) | Google Trends 相對熱度，跨批次以同一 anchor 換算；輸出 avg、recent12w 與 recent4w |
 | Step 1 / 4 | [`{skill_dir}/references/knowledge_anchors.md`](references/knowledge_anchors.md) | 已驗證的一手立場快照，用於偵測變動與識破業界迷思；每次執行後更新 |
 | Step 4 / 5 | [`{skill_dir}/references/optimization_rules.md`](references/optimization_rules.md) | 規則 R1–R23、禁止動作、嚴重度定義 |
